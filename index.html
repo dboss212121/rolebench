@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RoleBench — Career Discovery &amp; Workday Simulation Platform</title>
+    <meta
+      name="description"
+      content="Discover roles you enjoy vs. excel at, build custom hiring assessments with shareable candidate links, and evaluate real prioritization, research, and execution inside an interactive workday simulator."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%2316654E'/%3E%3Crect x='4' y='4' width='7' height='7' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='13' y='4' width='7' height='7' rx='1.5' fill='%23FFFFFF' opacity='.4'/%3E%3Crect x='4' y='13' width='7' height='7' rx='1.5' fill='%23FFFFFF' opacity='.6'/%3E%3Crect x='13' y='13' width='7' height='7' rx='1.5' fill='%23FFFFFF'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/tokens.css" />
+    <link rel="stylesheet" href="./css/base.css" />
+    <link rel="stylesheet" href="./css/seeker.css" />
+    <link rel="stylesheet" href="./css/admin.css" />
+    <link rel="stylesheet" href="./css/simulator.css" />
+  </head>
+  <body data-mode="seeker">
+    <header class="site-header" id="site-header">
+      <div class="site-header-inner">
+        <a href="#/seeker" class="brand" id="brand-home" aria-label="RoleBench Home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <rect x="2" y="2" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.95" />
+              <rect x="11" y="2" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.38" />
+              <rect x="2" y="11" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.58" />
+              <rect x="11" y="11" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.95" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <strong>RoleBench</strong>
+            <span class="brand-sub" id="brand-sub">Career Discovery Lab</span>
+          </span>
+        </a>
+
+        <nav class="mode-switcher" aria-label="Workspace mode">
+          <a href="#/seeker" class="mode-tab" data-route="seeker" id="nav-seeker">
+            <span class="mode-dot mode-dot--seeker" aria-hidden="true"></span>
+            <span class="mode-label">Job Seeker</span>
+          </a>
+          <a href="#/admin" class="mode-tab" data-route="admin" id="nav-admin">
+            <span class="mode-dot mode-dot--admin" aria-hidden="true"></span>
+            <span class="mode-label">Employer Studio</span>
+          </a>
+          <a href="#/take" class="mode-tab" data-route="take" id="nav-take">
+            <span class="mode-dot mode-dot--take" aria-hidden="true"></span>
+            <span class="mode-label">Candidate Sim</span>
+          </a>
+        </nav>
+
+        <div class="header-context" id="header-context">
+          <span class="header-context-pill" id="header-context-text">Standalone discovery</span>
+        </div>
+      </div>
+    </header>
+
+    <main id="app" class="app-root" tabindex="-1"></main>
+
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+    <div id="modal-root"></div>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
