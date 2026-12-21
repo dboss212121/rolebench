@@ -99,10 +99,12 @@
   overflow: hidden;
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-md);
-  background:
-    linear-gradient(180deg, rgba(16, 22, 34, 0.25), rgba(16, 22, 34, 0.55)),
-    url('../assets/os-wallpaper.jpg') center/cover no-repeat,
-    linear-gradient(150deg, #1E293B, #64748B);
+  background-color: #1C2433;
+  background-image:
+    linear-gradient(180deg, rgba(16, 22, 34, 0.16) 0%, rgba(16, 22, 34, 0.36) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='sky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23162133'/%3E%3Cstop offset='42%25' stop-color='%232f3f5c'/%3E%3Cstop offset='68%25' stop-color='%238c675e'/%3E%3Cstop offset='82%25' stop-color='%23d89f78'/%3E%3Cstop offset='100%25' stop-color='%233d4558'/%3E%3C/linearGradient%3E%3CradialGradient id='glow' cx='52%25' cy='66%25' r='44%25'%3E%3Cstop offset='0%25' stop-color='%23f7c797' stop-opacity='0.65'/%3E%3Cstop offset='100%25' stop-color='%23f7c797' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='r1' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%235b596a' stop-opacity='0.82'/%3E%3Cstop offset='100%25' stop-color='%232c3648'/%3E%3C/linearGradient%3E%3ClinearGradient id='r2' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338455b'/%3E%3Cstop offset='100%25' stop-color='%231b2434'/%3E%3C/linearGradient%3E%3ClinearGradient id='r3' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23232e42'/%3E%3Cstop offset='100%25' stop-color='%230e1522'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1600' height='900' fill='url(%23sky)'/%3E%3Crect width='1600' height='900' fill='url(%23glow)'/%3E%3Cpath d='M0 590 C180 540 310 585 490 545 C680 505 840 570 1040 535 C1240 500 1420 555 1600 520 L1600 900 L0 900 Z' fill='%236c6270' opacity='0.55'/%3E%3Cpath d='M0 640 C210 580 390 620 590 585 C790 550 960 630 1160 590 C1350 550 1480 610 1600 580 L1600 900 L0 900 Z' fill='url(%23r1)'/%3E%3Cpath d='M0 700 C170 630 340 695 540 660 C740 625 910 710 1130 655 C1320 608 1470 675 1600 640 L1600 900 L0 900 Z' fill='url(%23r2)'/%3E%3Cpath d='M0 765 C220 710 420 770 660 735 C890 700 1120 780 1340 725 C1460 695 1540 720 1600 710 L1600 900 L0 900 Z' fill='url(%23r3)'/%3E%3C/svg%3E");
+  background-position: center;
+  background-size: cover;
   color: #FFFFFF;
 }
 

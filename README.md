@@ -14,7 +14,7 @@ RoleBench is a zero-build static web application designed for GitHub Pages with 
    - Generates an **Unlocked Work Archetype**, 2×2 **Enjoyment vs. Aptitude** quadrant map, 6-axis radar chart, and 12 career profiles bucketed into *Enjoy & Excel*, *Could Develop Into*, and *Capable But Draining*.
 2. **Employer Studio (`#/admin`)** — Dark-rail control room featuring a live **Mini-OS Desktop Preview**, assessment builder, 4 role packs (`Baseline`, `Tech Support`, `Product & RevOps`, `FinTech Risk`), in-browser Workday Data Editor + JSON import/export, URL-encoded candidate links, and telemetry dossiers.
 3. **Candidate OS — RoleBench OS (`#/take?cfg=...`)** — Authentic desktop OS workday simulator:
-   - **OS Lock Screen** & alpine twilight wallpaper (`assets/os-wallpaper.jpg`)
+   - **Workstation Ready Screen** & embedded inline SVG alpine twilight wallpaper (zero external asset failures)
    - **Desktop Home Screen** with 6 custom squircle app icons (`WorkMail`, `FlowJira`, `DeskWiki`, `PulseOps`, `Shift Brief`, `Scratchpad`), live red badges, and frosted glance widgets
    - **Top OS Menu Bar**, **Bottom Frosted Dock**, **draggable/minimizable/maximizable OS windows**, dark-theme **PulseOps** DevOps console with pill toggles, ruled **Scratchpad**, and **top-right OS Notification Banner** interruptions
    - Tracks click paths, app switches, bounce ratio, KB searches, research-before-action provenance, alert decisions, and typing cadence (`WPM`, backspace ratio, pastes)

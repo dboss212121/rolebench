@@ -156,7 +156,7 @@ export const LEXILINK_DATA = {
         { t: 'to', f: false },
         { t: 'actually', f: true },
         { t: 'restore', f: false },
-        { t: 'logins', f: false },
+        { t: 'dashboards', f: false },
         { t: 'holistically.', f: true },
       ],
     },
@@ -412,14 +412,14 @@ export const CIPHERDESK_WORDS = [
 ];
 
 export const TRIAGERUSH_CARDS = [
-  { id: 'tr1', sender: 'PagerDuty', text: 'PROD checkout returning HTTP 502 (all users)', correct: 1 },
+  { id: 'tr1', sender: 'MonitorBot', text: 'PROD API gateway returning HTTP 502 (all sites)', correct: 1 },
   { id: 'tr2', sender: 'Marketing', text: 'Vote on team sweatshirt color palette!', correct: 4 },
-  { id: 'tr3', sender: 'Support L1', text: 'Reset sandbox password for new intern', correct: 3 },
+  { id: 'tr3', sender: 'Support L1', text: 'Provision sandbox workspace invite for new intern', correct: 3 },
   { id: 'tr4', sender: 'VP Sales', text: 'Q3 deck chart needed Thursday afternoon', correct: 2 },
-  { id: 'tr5', sender: 'SecOps', text: 'Active phishing portal cloning company login', correct: 1 },
-  { id: 'tr6', sender: 'HR Bot', text: 'Reminder: submit lunch preference for Friday', correct: 4 },
-  { id: 'tr7', sender: 'Finance', text: 'Monthly vendor CSV export due in 48 hours', correct: 2 },
-  { id: 'tr8', sender: 'Billing', text: 'Duplicate $240 charge verified in ledger', correct: 3 },
-  { id: 'tr9', sender: 'Auth Monitor', text: 'SSO loop blocking 70 enterprise dispatchers', correct: 1 },
+  { id: 'tr5', sender: 'Brand Ops', text: 'Spoofed status page mirroring company domain', correct: 1 },
+  { id: 'tr6', sender: 'Office Bot', text: 'Reminder: submit lunch preference for Friday', correct: 4 },
+  { id: 'tr7', sender: 'Ops Planning', text: 'Monthly CSV summary export due in 48 hours', correct: 2 },
+  { id: 'tr8', sender: 'Quota Desk', text: 'Duplicate 240-unit quota entry verified in Ops', correct: 3 },
+  { id: 'tr9', sender: 'Cache Monitor', text: 'Session cache loop blocking 70 dispatchers', correct: 1 },
   { id: 'tr10', sender: 'Design', text: 'Explore subtle logo tweak for next year rebrand', correct: 4 },
 ];

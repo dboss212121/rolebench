@@ -253,21 +253,21 @@ export function mountCandidateView(container, queryParams = {}) {
     showToast('Shift complete — telemetry dossier saved!', 'good');
   };
 
-  /* ---------------- STAGE 1: OS LOCK / SIGN-IN ---------------- */
+  /* ---------------- STAGE 1: WORKSTATION READY SCREEN ---------------- */
   const renderBriefStage = () => `
     <div class="os-lock-screen os-wallpaper-layer">
       <div class="os-lock-clock">9:00</div>
-      <div class="os-lock-date">${esc(config.company || pack.org)} Workstation · RoleBench OS</div>
+      <div class="os-lock-date">${esc(config.company || pack.org)} Practice Desktop · RoleBench OS</div>
       <div class="os-lock-card">
         <div class="os-lock-badge">${esc(initials(config.company || pack.org))}</div>
         <h1>${esc(config.title || pack.name)}</h1>
         <p>${esc(config.instructions || pack.summary)}</p>
-        <input id="cand-name-input" class="os-lock-input" type="text" value="${esc(candidateName)}" placeholder="Enter your name to sign in…" />
+        <input id="cand-name-input" class="os-lock-input" type="text" value="${esc(candidateName)}" placeholder="Enter display name for practice shift…" />
         <div class="os-lock-notice">
-          Live telemetry tracks app switches, click paths, KB searches, triage order, and typing cadence (WPM / edits) to generate your objective workflow report.
+          Simulated Sandbox — tracks app switches, click paths, KB searches, triage order, and typing cadence (WPM / edits) locally to generate your workflow report.
         </div>
         <button type="button" class="os-boot-btn" id="start-assessment-btn">
-          ${config.modules?.preSim !== false && (pack.preSimQuestions || []).length ? 'Continue to Pre-Shift Check →' : 'Boot Workstation →'}
+          ${config.modules?.preSim !== false && (pack.preSimQuestions || []).length ? 'Continue to Pre-Shift Warmup →' : 'Open Practice Desktop →'}
         </button>
       </div>
     </div>
@@ -280,7 +280,7 @@ export function mountCandidateView(container, queryParams = {}) {
         <div>
           <div class="page-eyebrow">Pre-Shift Orientation</div>
           <h2>Quick Judgment Check</h2>
-          <p class="panel-subtitle">Answer these brief scenario checks, then boot straight onto your desktop home screen.</p>
+          <p class="panel-subtitle">Answer these brief scenario checks, then open your practice desktop home screen.</p>
         </div>
         ${(pack.preSimQuestions || []).map((q, i) => `
           <article class="panel-recessed stack-3">
@@ -295,8 +295,8 @@ export function mountCandidateView(container, queryParams = {}) {
           </article>
         `).join('')}
         <div class="row-between">
-          <button type="button" class="btn btn-secondary" id="presim-back-btn">← Lock Screen</button>
-          <button type="button" class="btn btn-primary btn-lg" id="presim-start-sim-btn">Boot OS Desktop →</button>
+          <button type="button" class="btn btn-secondary" id="presim-back-btn">← Workstation Ready</button>
+          <button type="button" class="btn btn-primary btn-lg" id="presim-start-sim-btn">Open Practice Desktop →</button>
         </div>
       </div>
     </div>
@@ -311,7 +311,7 @@ export function mountCandidateView(container, queryParams = {}) {
     return `
       <div class="sim-app-bar">
         <div class="sim-app-title">WorkMail <span class="badge badge-neutral">${ws.emails.filter((e) => e.unread).length} unread</span></div>
-        <span class="field-hint">Verify severity &amp; policy in DeskWiki before promising credits or ETAs.</span>
+        <span class="field-hint">Verify severity &amp; policy in DeskWiki before promising quota adjustments or ETAs.</span>
       </div>
       <div class="sim-split">
         <div class="sim-list-pane">
@@ -340,13 +340,13 @@ export function mountCandidateView(container, queryParams = {}) {
                   ${selected.relatedTicket ? `<button type="button" class="btn btn-soft btn-sm" data-jump-ticket="${esc(selected.relatedTicket)}">Open ${esc(selected.relatedTicket)} →</button>` : ''}
                 </div>
                 <div class="email-body">${esc(selected.body)}</div>
-                ${reply ? `<div class="sent-reply-box"><strong style="color:var(--status-good);">Sent</strong><p style="margin-top:4px;white-space:pre-wrap;color:var(--ink-primary);">${esc(reply.text)}</p></div>` : ''}
+                ${reply ? `<div class="sent-reply-box"><strong style="color:var(--status-good);">Logged in Sim</strong><p style="margin-top:4px;white-space:pre-wrap;color:var(--ink-primary);">${esc(reply.text)}</p></div>` : ''}
                 <div class="field">
-                  <label class="field-label" for="email-reply-ta">${reply ? 'Follow-up reply' : 'Compose reply'}</label>
+                  <label class="field-label" for="email-reply-ta">${reply ? 'Update draft response' : 'Draft response'}</label>
                   <textarea id="email-reply-ta" class="textarea" rows="4" placeholder="Write a calm, verified response…">${esc(draftText)}</textarea>
                   <div class="row-between" style="margin-top:6px;">
-                    <span class="field-hint">Keystroke cadence &amp; revisions tracked</span>
-                    <button type="button" class="btn btn-primary btn-sm" id="send-email-reply-btn">Send Reply</button>
+                    <span class="field-hint">Keystroke cadence &amp; revisions tracked locally</span>
+                    <button type="button" class="btn btn-primary btn-sm" id="send-email-reply-btn">Log Draft Response</button>
                   </div>
                 </div>
               </div>`
@@ -408,13 +408,13 @@ export function mountCandidateView(container, queryParams = {}) {
                   <div class="field">
                     <label class="field-label" for="jira-status-sel">Status</label>
                     <select id="jira-status-sel" class="select">
-                      ${['Open', 'In Progress', 'Waiting on Finance', 'Resolved'].map((s) => `<option value="${s}" ${selected.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                      ${['Open', 'In Progress', 'Waiting on Ops Lead', 'Resolved'].map((s) => `<option value="${s}" ${selected.status === s ? 'selected' : ''}>${s}</option>`).join('')}
                     </select>
                   </div>
                   <div class="field">
                     <label class="field-label" for="jira-assignee-sel">Assignee</label>
                     <select id="jira-assignee-sel" class="select">
-                      ${(pack.assignees || ['Unassigned', 'On-Call SRE', 'Finance Ops', 'IAM Ops']).map((a) => `<option value="${esc(a)}" ${selected.assignee === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}
+                      ${(pack.assignees || ['Unassigned', 'On-Call Engineer', 'Ops Lead', 'Platform Ops']).map((a) => `<option value="${esc(a)}" ${selected.assignee === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}
                     </select>
                   </div>
                 </div>
@@ -479,7 +479,7 @@ export function mountCandidateView(container, queryParams = {}) {
     const filteredLogs = logFilter === 'ALL' ? ws.logs : ws.logs.filter((l) => l.level === logFilter);
     return `
       <div class="sim-app-bar">
-        <div class="sim-app-title">PulseOps <span class="badge" style="background:rgba(16,185,129,0.2);color:#6EE7B7;">PROD · LIVE</span></div>
+        <div class="sim-app-title">PulseOps <span class="badge" style="background:rgba(16,185,129,0.2);color:#6EE7B7;">SANDBOX · SIM</span></div>
         <div class="row-wrap">
           <button type="button" class="btn btn-sm ${opsSubTab === 'accounts' ? 'btn-primary' : 'btn-dark-ghost'}" data-ops-tab="accounts">Accounts</button>
           <button type="button" class="btn btn-sm ${opsSubTab === 'logs' ? 'btn-primary' : 'btn-dark-ghost'}" data-ops-tab="logs">Service Logs</button>
@@ -498,7 +498,7 @@ export function mountCandidateView(container, queryParams = {}) {
                     </div>
                     <span class="badge ${/degrad|block|hold|429|401|stall|threat/i.test(a.status) ? 'badge-crit' : 'badge-good'}">${esc(a.status)}</span>
                   </div>
-                  <p style="font-size:0.83rem;">${esc(a.billingNote)}</p>
+                  <p style="font-size:0.83rem;">${esc(a.statusNote || a.billingNote || '')}</p>
                   <div class="row-between" style="font-size:0.76rem;color:#94A3B8;">
                     <span>${esc(a.tier)}</span>
                     <span class="mono">${esc(a.balanceDue)}</span>
@@ -592,7 +592,7 @@ export function mountCandidateView(container, queryParams = {}) {
       <div class="os-desktop-shell os-wallpaper-layer" id="os-desktop-root">
         <div class="os-menubar">
           <div class="os-menubar-left">
-            <strong style="letter-spacing:-0.01em;">RoleBench OS</strong>
+            <strong style="letter-spacing:-0.01em;">RoleBench OS · Sandbox</strong>
             <button type="button" class="os-menu-btn" id="os-go-desktop-btn">Desktop</button>
             <span style="opacity:0.4;">|</span>
             <span style="font-weight:700;color:#FFFFFF;">${esc(appMeta ? appMeta.label : 'Home Screen')}</span>
@@ -893,12 +893,12 @@ export function mountCandidateView(container, queryParams = {}) {
     container.querySelector('#send-email-reply-btn')?.addEventListener('click', () => {
       const em = ws.emails.find((e) => e.id === selectedEmailId);
       const text = (emailDrafts[selectedEmailId] || '').trim();
-      if (!em || !text) { showToast('Write a reply before sending.', 'warn'); return; }
+      if (!em || !text) { showToast('Write a draft response before logging.', 'warn'); return; }
       ws.replies[em.id] = { emailId: em.id, to: em.from, text, sentAt: new Date().toISOString() };
       emailDrafts[em.id] = '';
       telemetry.recordClick(`send_reply:${em.id}`, 'mail');
       telemetry.recordEmailReply(em.id, em.from, text);
-      showToast('Reply sent!', 'good');
+      showToast('Draft logged in sim!', 'good');
       render();
     });
 

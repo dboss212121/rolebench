@@ -197,7 +197,7 @@ export const CAREER_PROFILES = [
     weights: { analytical: 0.32, strategy: 0.30, execution: 0.22, people: 0.16 },
     tips: {
       strategy: 'Model discount/tier guardrails and quantify downstream renewal impact.',
-      analytical: 'Validate data sync pipelines across CRM, billing, and board reporting.',
+      analytical: 'Validate data sync pipelines across CRM, source ledgers, and board reporting.',
     },
   },
   {

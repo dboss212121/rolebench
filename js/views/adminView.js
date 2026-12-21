@@ -312,11 +312,11 @@ export function mountAdminView(container, queryParams = {}) {
           <div class="field"><label class="field-label">Flag Label</label><input class="input" data-flag-idx="${i}" data-flag-field="label" value="${esc(f.label)}" /></div>
           <div class="field"><label class="field-label">Note</label><input class="input" data-flag-idx="${i}" data-flag-field="note" value="${esc(f.note || '')}" /></div>
         </div></div>`).join('')}
-        <h4>Backend Accounts</h4>
+        <h4>Workspace Accounts</h4>
         ${pack.ops.accounts.map((a, i) => `<div class="editor-item"><div class="grid-2">
           <div class="field"><label class="field-label">Account Name</label><input class="input" data-acct-idx="${i}" data-acct-field="name" value="${esc(a.name)}" /></div>
           <div class="field"><label class="field-label">Status</label><input class="input" data-acct-idx="${i}" data-acct-field="status" value="${esc(a.status)}" /></div>
-        </div><div class="field"><label class="field-label">Note</label><input class="input" data-acct-idx="${i}" data-acct-field="billingNote" value="${esc(a.billingNote)}" /></div></div>`).join('')}
+        </div><div class="field"><label class="field-label">Note</label><input class="input" data-acct-idx="${i}" data-acct-field="statusNote" value="${esc(a.statusNote || a.billingNote || '')}" /></div></div>`).join('')}
       </div>`;
     };
 
