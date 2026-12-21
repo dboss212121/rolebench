@@ -1,6 +1,6 @@
 /**
  * Candidate Assessment — Authentic RoleBench OS Desktop Simulator (`#/take?cfg=...`)
- *  Stage 1: OS Lock / Sign-In Screen (over generated alpine twilight wallpaper)
+ *  Stage 1: Workstation Ready Screen (embedded alpine twilight SVG wallpaper)
  *  Stage 2: Pre-Sim Judgment Check (optional)
  *  Stage 3: RoleBench OS Home Screen with 6 custom squircle app icons, glance widgets,
  *           frosted top Menu Bar, bottom Dock, draggable/minimizable app windows,
@@ -342,11 +342,11 @@ export function mountCandidateView(container, queryParams = {}) {
                 <div class="email-body">${esc(selected.body)}</div>
                 ${reply ? `<div class="sent-reply-box"><strong style="color:var(--status-good);">Logged in Sim</strong><p style="margin-top:4px;white-space:pre-wrap;color:var(--ink-primary);">${esc(reply.text)}</p></div>` : ''}
                 <div class="field">
-                  <label class="field-label" for="email-reply-ta">${reply ? 'Update draft response' : 'Draft response'}</label>
-                  <textarea id="email-reply-ta" class="textarea" rows="4" placeholder="Write a calm, verified response…">${esc(draftText)}</textarea>
+                  <label class="field-label" for="mail-draft-ta">${reply ? 'Update draft response' : 'Draft response'}</label>
+                  <textarea id="mail-draft-ta" class="textarea" rows="4" placeholder="Write a calm, verified response…">${esc(draftText)}</textarea>
                   <div class="row-between" style="margin-top:6px;">
                     <span class="field-hint">Keystroke cadence &amp; revisions tracked locally</span>
-                    <button type="button" class="btn btn-primary btn-sm" id="send-email-reply-btn">Log Draft Response</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="save-draft-note-btn">Save Draft</button>
                   </div>
                 </div>
               </div>`
@@ -886,17 +886,17 @@ export function mountCandidateView(container, queryParams = {}) {
         openApp('jira');
       });
     });
-    bindComposerTracking('#email-reply-ta', `mail-${selectedEmailId}`);
-    container.querySelector('#email-reply-ta')?.addEventListener('input', (e) => {
+    bindComposerTracking('#mail-draft-ta', `mail-${selectedEmailId}`);
+    container.querySelector('#mail-draft-ta')?.addEventListener('input', (e) => {
       if (selectedEmailId) emailDrafts[selectedEmailId] = e.target.value;
     });
-    container.querySelector('#send-email-reply-btn')?.addEventListener('click', () => {
+    container.querySelector('#save-draft-note-btn')?.addEventListener('click', () => {
       const em = ws.emails.find((e) => e.id === selectedEmailId);
       const text = (emailDrafts[selectedEmailId] || '').trim();
-      if (!em || !text) { showToast('Write a draft response before logging.', 'warn'); return; }
+      if (!em || !text) { showToast('Write a draft response before saving.', 'warn'); return; }
       ws.replies[em.id] = { emailId: em.id, to: em.from, text, sentAt: new Date().toISOString() };
       emailDrafts[em.id] = '';
-      telemetry.recordClick(`send_reply:${em.id}`, 'mail');
+      telemetry.recordClick(`save_draft:${em.id}`, 'mail');
       telemetry.recordEmailReply(em.id, em.from, text);
       showToast('Draft logged in sim!', 'good');
       render();

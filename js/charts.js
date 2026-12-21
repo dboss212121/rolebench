@@ -30,19 +30,46 @@ export function renderQuadrantChart(dimensions) {
     avoid: '#64748B',
   };
 
-  const dots = dimensions.map((d) => {
+  const nodes = dimensions.map((d) => {
     const cx = xPos(d.aptitude);
     const cy = yPos(d.enjoyment);
-    const color = palette[d.quadrant] || '#161B22';
     const labelAnchor = d.aptitude > 78 ? 'end' : 'start';
     const labelDx = d.aptitude > 78 ? -12 : 12;
     const labelDy = d.enjoyment > 88 ? 14 : 4;
+    return {
+      d,
+      cx,
+      cy,
+      labelAnchor,
+      labelX: cx + labelDx,
+      labelY: cy + labelDy,
+    };
+  });
+
+  // Two-pass collision nudge so nearby dots (e.g. Strategy & Analytical) never overlap
+  const sorted = [...nodes].sort((a, b) => a.labelY - b.labelY || a.labelX - b.labelX);
+  const minY = pad.top + 12;
+  const maxY = pad.top + plotH - 6;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < sorted.length; i++) {
+      for (let j = i + 1; j < sorted.length; j++) {
+        const a = sorted[i];
+        const b = sorted[j];
+        if (Math.abs(a.labelX - b.labelX) < 72 && Math.abs(a.labelY - b.labelY) < 15) {
+          b.labelY = Math.min(maxY, Math.max(minY, a.labelY + 14));
+        }
+      }
+    }
+  }
+
+  const dots = nodes.map(({ d, cx, cy, labelAnchor, labelX, labelY }) => {
+    const color = palette[d.quadrant] || '#161B22';
     return `
       <g class="quad-point">
         <title>${escapeXml(d.label)}: Enjoyment ${d.enjoyment}, Aptitude ${d.aptitude} (${escapeXml(d.quadrantLabel)})</title>
         <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="11" fill="${color}" opacity="0.16" />
         <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6" fill="${color}" stroke="#FFFFFF" stroke-width="2" />
-        <text x="${(cx + labelDx).toFixed(1)}" y="${(cy + labelDy).toFixed(1)}" text-anchor="${labelAnchor}" font-size="11.5" font-weight="600" fill="#161B22">${escapeXml(d.shortLabel)}</text>
+        <text x="${labelX.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="${labelAnchor}" font-size="11.5" font-weight="600" fill="#161B22">${escapeXml(d.shortLabel)}</text>
       </g>
     `;
   }).join('');

@@ -252,7 +252,7 @@ export function mountAdminView(container, queryParams = {}) {
           <div class="row-between"><span class="field-hint">Edit fake inbox threads or add custom emails.</span><button type="button" class="btn btn-soft btn-sm" id="add-email-btn">+ Add Email</button></div>
           ${pack.emails.map((em, i) => `
             <div class="editor-item">
-              <div class="editor-item-head"><strong class="mono" style="font-size:0.78rem;">${esc(em.id)}</strong><button type="button" class="btn btn-danger btn-sm" data-del-email="${i}">Delete</button></div>
+              <div class="editor-item-head"><strong class="mono" style="font-size:0.78rem;">${esc(em.id)}</strong><button type="button" class="btn btn-danger btn-sm" data-del-email="${i}">Discard</button></div>
               <div class="grid-2">
                 <div class="field"><label class="field-label">From</label><input class="input" data-em-idx="${i}" data-em-field="from" value="${esc(em.from)}" /></div>
                 <div class="field"><label class="field-label">Subject</label><input class="input" data-em-idx="${i}" data-em-field="subject" value="${esc(em.subject)}" /></div>
@@ -266,7 +266,7 @@ export function mountAdminView(container, queryParams = {}) {
           <div class="row-between"><span class="field-hint">Configure starting FlowJira priorities.</span><button type="button" class="btn btn-soft btn-sm" id="add-ticket-btn">+ Add Ticket</button></div>
           ${pack.tickets.map((t, i) => `
             <div class="editor-item">
-              <div class="editor-item-head"><strong class="mono" style="font-size:0.8rem;">${esc(t.id)}</strong><button type="button" class="btn btn-danger btn-sm" data-del-ticket="${i}">Delete</button></div>
+              <div class="editor-item-head"><strong class="mono" style="font-size:0.8rem;">${esc(t.id)}</strong><button type="button" class="btn btn-danger btn-sm" data-del-ticket="${i}">Discard</button></div>
               <div class="grid-2">
                 <div class="field"><label class="field-label">Title</label><input class="input" data-tk-idx="${i}" data-tk-field="title" value="${esc(t.title)}" /></div>
                 <div class="field"><label class="field-label">Starting Priority</label>
@@ -282,7 +282,7 @@ export function mountAdminView(container, queryParams = {}) {
           <div class="row-between"><span class="field-hint">DeskWiki SOP rules candidates should read before acting.</span><button type="button" class="btn btn-soft btn-sm" id="add-kb-btn">+ Add Article</button></div>
           ${pack.kbArticles.map((kb, i) => `
             <div class="editor-item">
-              <div class="editor-item-head"><strong class="mono" style="font-size:0.78rem;">${esc(kb.id)}</strong><button type="button" class="btn btn-danger btn-sm" data-del-kb="${i}">Delete</button></div>
+              <div class="editor-item-head"><strong class="mono" style="font-size:0.78rem;">${esc(kb.id)}</strong><button type="button" class="btn btn-danger btn-sm" data-del-kb="${i}">Discard</button></div>
               <div class="grid-2">
                 <div class="field"><label class="field-label">Title</label><input class="input" data-kb-idx="${i}" data-kb-field="title" value="${esc(kb.title)}" /></div>
                 <div class="field"><label class="field-label">Category</label><input class="input" data-kb-idx="${i}" data-kb-field="category" value="${esc(kb.category)}" /></div>
@@ -297,7 +297,7 @@ export function mountAdminView(container, queryParams = {}) {
           <div class="row-between"><span class="field-hint">OS Notification Banner alerts testing priority decisions.</span><button type="button" class="btn btn-soft btn-sm" id="add-popup-btn">+ Add Alert</button></div>
           ${pack.popups.map((pop, i) => `
             <div class="editor-item">
-              <div class="editor-item-head"><strong class="mono" style="font-size:0.78rem;">${esc(pop.id)}</strong><button type="button" class="btn btn-danger btn-sm" data-del-popup="${i}">Delete</button></div>
+              <div class="editor-item-head"><strong class="mono" style="font-size:0.78rem;">${esc(pop.id)}</strong><button type="button" class="btn btn-danger btn-sm" data-del-popup="${i}">Discard</button></div>
               <div class="grid-2">
                 <div class="field"><label class="field-label">Sender</label><input class="input" data-pop-idx="${i}" data-pop-field="sender" value="${esc(pop.sender)}" /></div>
                 <div class="field"><label class="field-label">Title</label><input class="input" data-pop-idx="${i}" data-pop-field="title" value="${esc(pop.title)}" /></div>
@@ -443,7 +443,7 @@ export function mountAdminView(container, queryParams = {}) {
                 <td class="mono">${s.telemetry?.typing?.wpm ?? 0} WPM</td>
                 <td style="text-align:right;white-space:nowrap;">
                   <button type="button" class="btn btn-soft btn-sm" data-open-sub="${esc(s.id)}">Dossier</button>
-                  <button type="button" class="btn btn-ghost btn-sm" data-del-sub="${esc(s.id)}">Remove</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-del-sub="${esc(s.id)}">Discard</button>
                 </td>
               </tr>`).join('')}
             </tbody></table></div>`
@@ -464,7 +464,7 @@ export function mountAdminView(container, queryParams = {}) {
               <button type="button" class="btn btn-soft btn-sm" data-load-preset="${esc(p.id)}">Load</button>
               <button type="button" class="btn btn-secondary btn-sm" data-copy-preset-url="${esc(url)}">Copy Link</button>
               <a href="${esc(url)}" class="btn btn-primary btn-sm">Boot OS</a>
-              ${assessmentStore.saved.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm" data-del-preset="${esc(p.id)}">Delete</button>` : ''}
+              ${assessmentStore.saved.length > 1 ? `<button type="button" class="btn btn-ghost btn-sm" data-del-preset="${esc(p.id)}">Discard</button>` : ''}
             </div>
           </article>`;
       }).join('')}
@@ -594,9 +594,9 @@ export function mountAdminView(container, queryParams = {}) {
       openModal({
         title: 'Import Custom Role Pack JSON',
         bodyHtml: `<div class="field"><label class="field-label" for="import-pack-ta">Paste valid pack JSON</label><textarea id="import-pack-ta" class="textarea mono" rows="10" style="font-size:0.76rem;"></textarea></div>`,
-        footHtml: `<button type="button" class="btn btn-primary" id="confirm-import-pack">Apply Pack JSON</button>`,
+        footHtml: `<button type="button" class="btn btn-primary" id="apply-import-pack">Apply Pack JSON</button>`,
         onMount: (root, close) => {
-          root.querySelector('#confirm-import-pack')?.addEventListener('click', () => {
+          root.querySelector('#apply-import-pack')?.addEventListener('click', () => {
             try {
               const parsed = JSON.parse(root.querySelector('#import-pack-ta').value);
               if (!Array.isArray(parsed.emails) || !Array.isArray(parsed.tickets) || !Array.isArray(parsed.kbArticles)) throw new Error('Missing emails, tickets, or kbArticles arrays.');
@@ -649,9 +649,9 @@ export function mountAdminView(container, queryParams = {}) {
       openModal({
         title: 'Import Candidate Result Token',
         bodyHtml: `<div class="field"><label class="field-label" for="import-token-ta">Paste RB1. token or JSON</label><textarea id="import-token-ta" class="textarea mono" rows="7" style="font-size:0.76rem;"></textarea></div>`,
-        footHtml: `<button type="button" class="btn btn-primary" id="confirm-import-token">Import Dossier</button>`,
+        footHtml: `<button type="button" class="btn btn-primary" id="apply-import-token">Import Dossier</button>`,
         onMount: (root, close) => {
-          root.querySelector('#confirm-import-token')?.addEventListener('click', () => {
+          root.querySelector('#apply-import-token')?.addEventListener('click', () => {
             const parsed = decodeResultToken(root.querySelector('#import-token-ta').value);
             if (!parsed) { showToast('Invalid token.', 'crit'); return; }
             parsed.id = parsed.id || `sub-imp-${Date.now().toString(36)}`;

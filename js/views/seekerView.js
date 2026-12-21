@@ -321,7 +321,7 @@ export function mountSeekerView(container) {
           </div>
           <div class="row-between">
             <button type="button" class="btn btn-secondary btn-sm" id="lex-clear-btn">Clear selection (${lex.selected.length}/4)</button>
-            <button type="button" class="btn btn-primary" id="lex-submit-btn" ${lex.selected.length !== 4 ? 'disabled' : ''}>Submit Group</button>
+            <button type="button" class="btn btn-primary" id="lex-check-btn" ${lex.selected.length !== 4 ? 'disabled' : ''}>Check Group</button>
           </div>
         </div>
       `;
@@ -447,7 +447,7 @@ export function mountSeekerView(container) {
         <input type="range" class="range-input" id="est-slider" min="${es.min}" max="${es.max}" step="${es.step}" value="${num.estVal}" />
         <div class="row-between">
           <span class="field-hint">${es.unit}${es.min.toLocaleString()}</span>
-          <button type="button" class="btn btn-primary" id="est-submit-btn">Lock Estimate →</button>
+          <button type="button" class="btn btn-primary" id="est-lock-btn">Lock Estimate →</button>
           <span class="field-hint">${es.unit}${es.max.toLocaleString()}</span>
         </div>
       </div>
@@ -571,7 +571,7 @@ export function mountSeekerView(container) {
         </div>
         <div class="row-between">
           <span class="field-hint">${sig.memPicked.size} / ${mr.cells.length} selected</span>
-          <button type="button" class="btn btn-primary" id="mem-submit-btn" ${sig.memShowing || sig.memPicked.size !== mr.cells.length ? 'disabled' : ''}>Check Pattern →</button>
+          <button type="button" class="btn btn-primary" id="mem-check-btn" ${sig.memShowing || sig.memPicked.size !== mr.cells.length ? 'disabled' : ''}>Check Pattern →</button>
         </div>
       </div>
     `;
@@ -1020,7 +1020,7 @@ export function mountSeekerView(container) {
       lex.selected = [];
       render();
     });
-    container.querySelector('#lex-submit-btn')?.addEventListener('click', () => {
+    container.querySelector('#lex-check-btn')?.addEventListener('click', () => {
       const selSet = new Set(lex.selected);
       const match = LEXILINK_DATA.groups.find((g) => !lex.solvedIds.includes(g.id) && g.words.every((w) => selSet.has(w)));
       if (match) {
@@ -1133,7 +1133,7 @@ export function mountSeekerView(container) {
       const ro = container.querySelector('#est-readout');
       if (ro) ro.textContent = `${es.unit}${num.estVal.toLocaleString()}`;
     });
-    container.querySelector('#est-submit-btn')?.addEventListener('click', () => {
+    container.querySelector('#est-lock-btn')?.addEventListener('click', () => {
       const es = NUMGRID_DATA.estimates[num.estIdx];
       const errPct = Math.abs(num.estVal - es.answer) / Math.max(1, es.answer);
       const pts = errPct <= 0.08 ? 100 : errPct <= 0.22 ? 75 : errPct <= 0.4 ? 50 : 25;
@@ -1203,7 +1203,7 @@ export function mountSeekerView(container) {
         render();
       });
     });
-    container.querySelector('#mem-submit-btn')?.addEventListener('click', () => {
+    container.querySelector('#mem-check-btn')?.addEventListener('click', () => {
       const mr = SIGNALMATCH_DATA.memoryRounds[sig.memIdx];
       const targetSet = new Set(mr.cells);
       const exact = mr.cells.every((i) => sig.memPicked.has(i));
