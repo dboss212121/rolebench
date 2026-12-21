@@ -1,13 +1,18 @@
 /**
- * Job Seeker Discovery Lab — Cognitive Arcade & Career Discovery View (`#/seeker`)
- * Features 6 genuinely playable non-quiz games (Word, Number, Spatial, Pattern/Memory,
- * Wordle Deduction, Real-Time Arcade) + Work Vibe toggles + Archetype Analytics Studio.
+ * Job Seeker Discovery Lab — Two-Track Cognitive Arcade (`#/seeker`)
+ *  Track 1: Open-Ended Enjoyment & Instinct Games (No Right Answers — 4 games)
+ *           LexiLink, StudioDesk, ProjectPitch, SparkDeck
+ *  Track 2: Aptitude & Logic Puzzles (Scored · Mistakes Logged — 5 games)
+ *           NumGrid, CircuitRoute, SignalMatch, CipherDesk, TriageRush
  */
 
 import {
   GAME_CATALOG,
   WORK_VIBES,
   LEXILINK_DATA,
+  STUDIODESK_BLOCKS,
+  PROJECTPITCH_ROUNDS,
+  SPARKDECK_CARDS,
   NUMGRID_DATA,
   CIRCUIT_LEVELS,
   SIGNALMATCH_DATA,
@@ -20,6 +25,10 @@ import {
   evaluateArithmeticTokens,
   traceCircuit,
   evaluateCipherGuess,
+  evaluateLexiLinkGroups,
+  evaluateStudioWeek,
+  evaluateProjectSeats,
+  evaluateSparkDeck,
 } from '../engines/seekerEngine.js';
 import {
   renderQuadrantChart,
@@ -43,9 +52,36 @@ function gameCardArtwork(gameId) {
         <rect x="24" y="44" width="56" height="28" rx="6" fill="#FFFFFF" stroke="#0D6E5C" stroke-width="1.5"/>
         <rect x="88" y="44" width="56" height="28" rx="6" fill="#B96B08"/>
         <rect x="152" y="44" width="40" height="28" rx="6" fill="#1D4ED8" opacity="0.85"/>
-        <text x="36" y="26" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="Space Grotesk, sans-serif">CHURN</text>
-        <text x="100" y="26" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="Space Grotesk, sans-serif">PIVOT</text>
-        <text x="116" y="62" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="Space Grotesk, sans-serif">HALO</text>
+        <text x="36" y="26" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff" font-family="Space Grotesk, sans-serif">SIGNAL</text>
+        <text x="100" y="26" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff" font-family="Space Grotesk, sans-serif">STORY</text>
+        <text x="116" y="62" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff" font-family="Space Grotesk, sans-serif">CRAFT</text>
+      </svg>`;
+    case 'studiodesk':
+      return `<svg width="200" height="84" viewBox="0 0 200 84" aria-hidden="true">
+        <rect x="14" y="10" width="40" height="28" rx="6" fill="#D14E37"/>
+        <rect x="60" y="10" width="40" height="28" rx="6" fill="#1D4ED8"/>
+        <rect x="106" y="10" width="40" height="28" rx="6" fill="#0F5C47"/>
+        <rect x="152" y="10" width="34" height="28" rx="6" fill="#E2E8F0"/>
+        <rect x="14" y="44" width="40" height="28" rx="6" fill="#4F46E5"/>
+        <rect x="60" y="44" width="40" height="28" rx="6" fill="#B96B08"/>
+        <rect x="106" y="44" width="40" height="28" rx="6" fill="#0D6E5C"/>
+        <rect x="152" y="44" width="34" height="28" rx="6" fill="#243040"/>
+      </svg>`;
+    case 'projectpitch':
+      return `<svg width="200" height="84" viewBox="0 0 200 84" aria-hidden="true">
+        <circle cx="100" cy="42" r="24" fill="#14181F"/>
+        <circle cx="48" cy="24" r="13" fill="#1849C6"/>
+        <circle cx="48" cy="60" r="13" fill="#CBD5E1"/>
+        <circle cx="152" cy="24" r="13" fill="#CBD5E1"/>
+        <circle cx="152" cy="60" r="13" fill="#0F5C47"/>
+        <text x="100" y="46" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="JetBrains Mono, monospace">CREW</text>
+      </svg>`;
+    case 'sparkdeck':
+      return `<svg width="200" height="84" viewBox="0 0 200 84" aria-hidden="true">
+        <rect x="20" y="20" width="54" height="46" rx="8" fill="#FFFFFF" stroke="#B91C1C" stroke-width="2" transform="rotate(-8 47 43)"/>
+        <rect x="74" y="14" width="54" height="46" rx="8" fill="#14181F"/>
+        <rect x="126" y="20" width="54" height="46" rx="8" fill="#0F5C47" transform="rotate(8 153 43)"/>
+        <text x="101" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#FCD34D" font-family="JetBrains Mono, monospace">1–3</text>
       </svg>`;
     case 'numgrid':
       return `<svg width="200" height="84" viewBox="0 0 200 84" aria-hidden="true">
@@ -116,12 +152,8 @@ function renderCellSvg(cell) {
     </svg>`;
   }
   const fill = cell.fill ? color : 'none';
-  if (cell.shape === 'circle') {
-    return `<svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="16" fill="${fill}" stroke="${color}" stroke-width="4"/></svg>`;
-  }
-  if (cell.shape === 'square') {
-    return `<svg width="56" height="56" viewBox="0 0 56 56"><rect x="13" y="13" width="30" height="30" rx="4" fill="${fill}" stroke="${color}" stroke-width="4"/></svg>`;
-  }
+  if (cell.shape === 'circle') return `<svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="16" fill="${fill}" stroke="${color}" stroke-width="4"/></svg>`;
+  if (cell.shape === 'square') return `<svg width="56" height="56" viewBox="0 0 56 56"><rect x="13" y="13" width="30" height="30" rx="4" fill="${fill}" stroke="${color}" stroke-width="4"/></svg>`;
   return `<svg width="56" height="56" viewBox="0 0 56 56"><polygon points="28,11 45,42 11,42" fill="${fill}" stroke="${color}" stroke-width="4" stroke-linejoin="round"/></svg>`;
 }
 
@@ -131,7 +163,7 @@ function renderPipeSvg(cell, powered) {
   const nodeColor = powered ? '#34D399' : '#94A3B8';
   let path = '';
   if (cell.type === 'straight' || cell.type === 'relay') {
-    path = `<line x1="0" y1="36" x2="72" y2="36" stroke="${stroke}" stroke-width="10" stroke-linecap="butt"/>`;
+    path = `<line x1="0" y1="36" x2="72" y2="36" stroke="${stroke}" stroke-width="10"/>`;
     if (cell.type === 'relay') {
       path += `<circle cx="36" cy="36" r="13" fill="${powered ? '#0F766E' : '#334155'}" stroke="${powered ? '#FDE047' : '#94A3B8'}" stroke-width="3"/>
                <circle cx="36" cy="36" r="5" fill="${powered ? '#FDE047' : '#64748B'}"/>`;
@@ -155,118 +187,193 @@ export function mountSeekerView(container) {
   let viewMode = 'hub'; // hub | game | analytics
   let activeGameId = null;
   let activeCareerTab = 'bestFit';
-  let pendingPulse = null; // { gameId, score, detail, summary }
+  let pendingOutcome = null; // { gameId, track: 'discovery'|'puzzle', score, summary, insight, primaryDims, mistakeLog }
   let activeTimers = [];
   let keyListener = null;
 
   const clearSideEffects = () => {
-    activeTimers.forEach((id) => {
-      clearTimeout(id);
-      clearInterval(id);
-    });
+    activeTimers.forEach((id) => { clearTimeout(id); clearInterval(id); });
     activeTimers = [];
-    if (keyListener) {
-      window.removeEventListener('keydown', keyListener);
-      keyListener = null;
-    }
+    if (keyListener) { window.removeEventListener('keydown', keyListener); keyListener = null; }
   };
 
   const persist = () => saveSeekerState(state);
 
-  const finishGame = (gameId, score, detail, summary) => {
+  const finishDiscovery = (gameId, detail, evalRes, summary) => {
+    clearSideEffects();
+    state.games[gameId] = { played: true, score: null, enjoy: 5, detail };
+    persist();
+    pendingOutcome = {
+      gameId,
+      track: 'discovery',
+      score: null,
+      summary,
+      insight: evalRes.insight,
+      primaryDims: evalRes.primaryDims || [],
+      mistakeLog: [],
+    };
+    render();
+  };
+
+  const finishPuzzle = (gameId, score, detail, summary) => {
     clearSideEffects();
     const clamped = Math.max(0, Math.min(100, Math.round(score)));
     const prevEnjoy = state.games[gameId]?.enjoy ?? null;
     state.games[gameId] = { played: true, score: clamped, enjoy: prevEnjoy, detail };
     persist();
-    pendingPulse = { gameId, score: clamped, detail, summary };
+    pendingOutcome = {
+      gameId,
+      track: 'puzzle',
+      score: clamped,
+      summary,
+      insight: null,
+      primaryDims: [],
+      mistakeLog: Array.isArray(detail.mistakeLog) ? detail.mistakeLog : [],
+    };
     render();
   };
 
-  /* ---------------- HUB VIEW ---------------- */
-  const renderHub = (profile) => `
-    <div class="page-shell stack-6">
-      <section class="hero-band">
-        <div>
-          <div class="page-eyebrow">Job Seeker · Cognitive Arcade</div>
-          <h1>Play your way to work you actually enjoy</h1>
-          <p>Skip boring personality quizzes. Play 6 quick word, number, spatial, and speed games — then rate how energized each one made you feel to map Enjoyment vs. Aptitude.</p>
+  /* ---------------- TWO-TRACK HUB VIEW ---------------- */
+  const renderCard = (g) => {
+    const rec = state.games[g.id] || {};
+    const isDisc = g.track === 'discovery';
+    const missCount = Array.isArray(rec.detail?.mistakeLog) ? rec.detail.mistakeLog.length : 0;
+    return `
+      <article class="game-card">
+        <div class="game-card-art" style="background:${g.softBg};">
+          <span class="game-card-cat">${esc(g.category)}</span>
+          <span class="game-card-time">${esc(g.duration)}</span>
+          ${gameCardArtwork(g.id)}
         </div>
-        <div class="page-intro-actions">
-          <button type="button" class="btn btn-light" id="hub-analytics-btn">Career Analytics (${profile.gamesPlayed}/6)</button>
-          <button type="button" class="btn btn-dark-ghost btn-sm" id="hub-sample-btn">Preview Sample</button>
-          <button type="button" class="btn btn-dark-ghost btn-sm" id="hub-reset-btn">Reset</button>
-        </div>
-      </section>
-
-      <section class="arcade-grid">
-        ${GAME_CATALOG.map((g) => {
-          const rec = state.games[g.id] || {};
-          return `
-            <article class="game-card">
-              <div class="game-card-art" style="background:${g.softBg};">
-                <span class="game-card-cat">${esc(g.category)}</span>
-                <span class="game-card-time">${esc(g.duration)}</span>
-                ${gameCardArtwork(g.id)}
-              </div>
-              <div class="game-card-body">
-                <h3>${esc(g.title)}</h3>
-                <p>${esc(g.tagline)}</p>
-                <div class="game-card-dims">
-                  ${g.dims.map((d) => `<span class="badge badge-neutral">${esc(d)}</span>`).join('')}
-                </div>
-                <div class="game-card-foot">
-                  <div>
-                    ${rec.played
-                      ? `<span class="game-score-tag">Score ${rec.score}%</span>${rec.enjoy ? ` <span class="badge badge-warn" style="margin-left:4px;">Enjoy ${rec.enjoy}/5</span>` : ''}`
-                      : `<span class="field-hint">Not played yet</span>`}
-                  </div>
-                  <button type="button" class="btn ${rec.played ? 'btn-secondary' : 'btn-primary'} btn-sm" data-play-game="${g.id}">
-                    ${rec.played ? 'Play Again' : 'Play →'}
-                  </button>
-                </div>
-              </div>
-            </article>
-          `;
-        }).join('')}
-      </section>
-
-      <section class="panel stack-4">
-        <div class="row-between" style="flex-wrap:wrap;">
-          <div>
-            <h3>Work Vibe Calibration</h3>
-            <p class="panel-subtitle">4 instant taps to sharpen what kind of environment energizes you.</p>
+        <div class="game-card-body">
+          <h3>${esc(g.title)}</h3>
+          <p>${esc(g.tagline)}</p>
+          <div class="game-card-dims">
+            ${g.dims.map((d) => `<span class="badge ${isDisc ? 'badge-accent' : 'badge-neutral'}">${esc(d)}</span>`).join('')}
           </div>
-          <span class="badge badge-accent">${profile.vibesDone} / ${profile.vibesTotal} set</span>
-        </div>
-        <div class="vibe-grid">
-          ${WORK_VIBES.map((v) => `
-            <div class="vibe-card">
-              <span class="vibe-card-label">${esc(v.label)}</span>
-              <div class="vibe-toggle-pair">
-                ${[v.a, v.b].map((opt) => `
-                  <button type="button" class="vibe-opt ${state.vibes[v.id] === opt.id ? 'is-selected' : ''}" data-vibe-id="${v.id}" data-vibe-val="${opt.id}">
-                    ${esc(opt.label)}
-                  </button>
-                `).join('')}
-              </div>
+          <div class="game-card-foot">
+            <div>
+              ${rec.played
+                ? isDisc
+                  ? `<span class="game-score-tag">Captured ✓</span>`
+                  : `<span class="game-score-tag">Score ${rec.score}%</span>${missCount ? ` <span class="badge badge-warn" style="margin-left:4px;">${missCount} logged</span>` : ''}${rec.enjoy ? ` <span class="badge badge-neutral" style="margin-left:4px;">Enjoy ${rec.enjoy}/5</span>` : ''}`
+                : `<span class="field-hint">${isDisc ? 'No right answer' : 'Scored puzzle'}</span>`}
             </div>
-          `).join('')}
+            <button type="button" class="btn ${rec.played ? 'btn-secondary' : 'btn-primary'} btn-sm" data-play-game="${g.id}">
+              ${rec.played ? 'Play Again' : 'Play →'}
+            </button>
+          </div>
         </div>
-      </section>
-    </div>
-  `;
+      </article>
+    `;
+  };
 
-  /* ---------------- POST-GAME FLOW PULSE ---------------- */
-  const renderPulseCard = () => {
-    const gMeta = GAME_CATALOG.find((x) => x.id === pendingPulse.gameId);
-    const currentEnjoy = state.games[pendingPulse.gameId]?.enjoy || 0;
+  const renderHub = (profile) => {
+    const discoveryGames = GAME_CATALOG.filter((g) => g.track === 'discovery');
+    const puzzleGames = GAME_CATALOG.filter((g) => g.track === 'puzzle');
+
+    return `
+      <div class="page-shell stack-6">
+        <section class="hero-band">
+          <div>
+            <div class="page-eyebrow">Job Seeker · Discovery Arcade</div>
+            <h1>Two tracks: what energizes you vs. what you solve best</h1>
+            <p>Play open-ended instinct games with no right or wrong answers to surface what you enjoy, alongside scored logic puzzles that log every miss for honest aptitude analytics.</p>
+          </div>
+          <div class="page-intro-actions">
+            <button type="button" class="btn btn-light" id="hub-analytics-btn">Career Analytics (${profile.gamesPlayed}/9)</button>
+            <button type="button" class="btn btn-dark-ghost btn-sm" id="hub-sample-btn">Preview Sample</button>
+            <button type="button" class="btn btn-dark-ghost btn-sm" id="hub-reset-btn">Reset</button>
+          </div>
+        </section>
+
+        <section class="stack-4">
+          <div class="track-header">
+            <div>
+              <div class="page-eyebrow" style="margin-bottom:2px;">Track 1 · Open-Ended Enjoyment</div>
+              <h2>No Right Answers — Follow Your Instinct</h2>
+              <p>Your groupings, ideal calendar, team seats, and energy sorts reveal what actually pulls you in.</p>
+            </div>
+            <span class="badge badge-accent">${profile.discoveryPlayed} / ${profile.discoveryTotal} explored</span>
+          </div>
+          <div class="discovery-grid">${discoveryGames.map(renderCard).join('')}</div>
+        </section>
+
+        <section class="stack-4">
+          <div class="track-header">
+            <div>
+              <div class="page-eyebrow" style="margin-bottom:2px;color:var(--admin-accent);">Track 2 · Aptitude &amp; Logic Puzzles</div>
+              <h2>Right &amp; Wrong Challenges · Mistakes Logged</h2>
+              <p>Every incorrect guess, skip, or mis-sort is logged cleanly so you can spot real skill strengths vs. growth gaps.</p>
+            </div>
+            <span class="badge badge-info">${profile.puzzlesPlayed} / ${profile.puzzlesTotal} completed</span>
+          </div>
+          <div class="arcade-grid">${puzzleGames.map(renderCard).join('')}</div>
+        </section>
+
+        <section class="panel stack-4">
+          <div class="row-between" style="flex-wrap:wrap;">
+            <div>
+              <h3>Work Vibe Calibration</h3>
+              <p class="panel-subtitle">4 instant taps to sharpen what kind of environment energizes you.</p>
+            </div>
+            <span class="badge badge-accent">${profile.vibesDone} / ${profile.vibesTotal} set</span>
+          </div>
+          <div class="vibe-grid">
+            ${WORK_VIBES.map((v) => `
+              <div class="vibe-card">
+                <span class="vibe-card-label">${esc(v.label)}</span>
+                <div class="vibe-toggle-pair">
+                  ${[v.a, v.b].map((opt) => `
+                    <button type="button" class="vibe-opt ${state.vibes[v.id] === opt.id ? 'is-selected' : ''}" data-vibe-id="${v.id}" data-vibe-val="${opt.id}">
+                      ${esc(opt.label)}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      </div>
+    `;
+  };
+
+  /* ---------------- POST-GAME OUTCOME CARD ---------------- */
+  const renderOutcomeCard = () => {
+    const gMeta = GAME_CATALOG.find((x) => x.id === pendingOutcome.gameId);
     const nextUnplayed = GAME_CATALOG.find((g) => !state.games[g.id]?.played);
+
+    if (pendingOutcome.track === 'discovery') {
+      return `
+        <div class="pulse-card">
+          <span class="badge badge-accent">${esc(gMeta?.title || 'Discovery')} · Instinct Captured</span>
+          <h2>${esc(pendingOutcome.summary)}</h2>
+          <p>${esc(pendingOutcome.insight || '')}</p>
+          <div class="row-wrap" style="justify-content:center;">
+            ${pendingOutcome.primaryDims.map((p) => `<span class="badge badge-good">${esc(p.label)}</span>`).join('')}
+          </div>
+          <div class="row-wrap" style="margin-top:8px;">
+            ${nextUnplayed ? `<button type="button" class="btn btn-light" data-play-game="${nextUnplayed.id}">Next: ${esc(nextUnplayed.title)} →</button>` : ''}
+            <button type="button" class="btn btn-primary" id="pulse-to-analytics-btn">View Career Analytics</button>
+            <button type="button" class="btn btn-dark-ghost btn-sm" id="pulse-to-hub-btn">Back to Hub</button>
+          </div>
+        </div>
+      `;
+    }
+
+    const currentEnjoy = state.games[pendingOutcome.gameId]?.enjoy || 0;
+    const misses = pendingOutcome.mistakeLog || [];
     return `
       <div class="pulse-card">
-        <span class="badge badge-good">${esc(gMeta?.title || 'Game')} Complete</span>
-        <div class="pulse-score-ring">${pendingPulse.score}</div>
-        <h2>${esc(pendingPulse.summary)}</h2>
+        <span class="badge badge-good">${esc(gMeta?.title || 'Puzzle')} Complete</span>
+        <div class="pulse-score-ring">${pendingOutcome.score}</div>
+        <h2>${esc(pendingOutcome.summary)}</h2>
+        ${misses.length
+          ? `<details class="mistake-log-box" open>
+              <summary>Logged Attempts &amp; Misses (${misses.length})</summary>
+              <ul>${misses.map((m) => `<li><strong>${esc(m.stage)}:</strong> ${esc(m.detail)}</li>`).join('')}</ul>
+            </details>`
+          : `<span class="badge badge-good">Zero mistakes logged — clean run!</span>`}
         <p><strong>Flow Check:</strong> Forget your score — how much did you actually enjoy doing this style of problem?</p>
         <div class="pulse-rate-row">
           ${[1, 2, 3, 4, 5].map((n) => `
@@ -283,79 +390,191 @@ export function mountSeekerView(container) {
     `;
   };
 
-  /* ---------------- GAME 1: LEXILINK ---------------- */
+  /* ---------------- TRACK 1: OPEN-ENDED DISCOVERY GAMES ---------------- */
+
+  // 1. LexiLink — Open-Ended Word Affinity Sorter
   let lex = null;
   const initLex = () => {
-    lex = {
-      phase: 'connect', // connect | scalpel
-      solvedIds: [],
-      selected: [],
-      mistakes: 0,
-      scalpelIdx: 0,
-      cuts: new Set(),
-      fluffHits: 0,
-    };
+    lex = { groups: [], selected: [], lens: 'build' };
   };
   const renderLexGame = () => {
-    const remainingWords = LEXILINK_DATA.boardOrder.filter(
-      (w) => !lex.solvedIds.some((gid) => LEXILINK_DATA.groups.find((g) => g.id === gid).words.includes(w))
-    );
-    if (lex.phase === 'connect') {
-      return `
-        <div class="game-board stack-4">
-          <div class="game-board-head">
-            <div>
-              <span class="badge badge-accent">WORD GAME · Round 1 of 2</span>
-              <h2 style="margin-top:6px;">LexiLink Connections</h2>
-              <p class="panel-subtitle">Select 4 words that belong to the same hidden concept. Groups found: ${lex.solvedIds.length}/3 · Misses: ${lex.mistakes}</p>
-            </div>
-          </div>
-          ${lex.solvedIds.map((gid) => {
-            const g = LEXILINK_DATA.groups.find((x) => x.id === gid);
-            return `<div class="conn-solved-bar" style="background:${g.color};"><strong>${esc(g.title)}</strong><span>${esc(g.words.join(' · '))}</span></div>`;
-          }).join('')}
-          <div class="conn-grid">
-            ${remainingWords.map((w) => `
-              <button type="button" class="conn-tile ${lex.selected.includes(w) ? 'is-selected' : ''}" data-lex-word="${esc(w)}">${esc(w)}</button>
-            `).join('')}
-          </div>
-          <div class="row-between">
-            <button type="button" class="btn btn-secondary btn-sm" id="lex-clear-btn">Clear selection (${lex.selected.length}/4)</button>
-            <button type="button" class="btn btn-primary" id="lex-check-btn" ${lex.selected.length !== 4 ? 'disabled' : ''}>Check Group</button>
-          </div>
-        </div>
-      `;
-    }
-    const sc = LEXILINK_DATA.scalpel[lex.scalpelIdx];
+    const used = new Set(lex.groups.flatMap((g) => g.words));
+    const remaining = LEXILINK_DATA.boardOrder.filter((w) => !used.has(w));
     return `
       <div class="game-board stack-4">
         <div class="game-board-head">
           <div>
-            <span class="badge badge-accent">WORD GAME · Round 2 of 2</span>
-            <h2 style="margin-top:6px;">Jargon Scalpel (${lex.scalpelIdx + 1}/${LEXILINK_DATA.scalpel.length})</h2>
-            <p class="panel-subtitle">${esc(sc.prompt)}</p>
+            <span class="badge badge-accent">OPEN-ENDED · No Right Answers</span>
+            <h2 style="margin-top:6px;">LexiLink Word Affinity Sorter</h2>
+            <p class="panel-subtitle">Pick ANY 4 concepts that feel most connected to you, tag the lens that connects them, and lock your group (${lex.groups.length}/3 formed).</p>
           </div>
         </div>
-        <div class="scalpel-sentence">
-          ${sc.tokens.map((tok, i) => `
-            <button type="button" class="scalpel-word ${lex.cuts.has(i) ? 'is-cut' : ''}" data-scalpel-i="${i}">${esc(tok.t)}</button>
-          `).join('')}
+        ${lex.groups.map((grp, i) => {
+          const lensObj = LEXILINK_DATA.lensTags.find((l) => l.id === grp.lens);
+          const colors = ['#0D6E5C', '#1D4ED8', '#B96B08'];
+          return `<div class="conn-solved-bar" style="background:${colors[i % 3]};">
+            <strong>Group ${i + 1} · ${esc(lensObj?.label || grp.lens)}</strong>
+            <span>${esc(grp.words.join(' · '))}</span>
+          </div>`;
+        }).join('')}
+        ${remaining.length > 0
+          ? `<div class="conn-grid">
+              ${remaining.map((w) => `<button type="button" class="conn-tile ${lex.selected.includes(w) ? 'is-selected' : ''}" data-lex-word="${esc(w)}">${esc(w)}</button>`).join('')}
+            </div>
+            <div class="lens-row">
+              <span class="field-label">Your lens for this group:</span>
+              ${LEXILINK_DATA.lensTags.map((l) => `<button type="button" class="lens-chip ${lex.lens === l.id ? 'is-selected' : ''}" data-lex-lens="${l.id}">${esc(l.label)}</button>`).join('')}
+            </div>
+            <div class="row-between">
+              <button type="button" class="btn btn-secondary btn-sm" id="lex-clear-btn">Clear selection (${lex.selected.length}/4)</button>
+              <button type="button" class="btn btn-primary" id="lex-lock-btn" ${lex.selected.length !== 4 ? 'disabled' : ''}>Lock Group ${lex.groups.length + 1}/3 →</button>
+            </div>`
+          : ''}
+      </div>
+    `;
+  };
+
+  // 2. StudioDesk — Ideal 8-Block Workweek Canvas
+  let desk = null;
+  const initDesk = () => {
+    desk = { blocks: [] };
+  };
+  const renderDeskGame = () => {
+    const blockMap = Object.fromEntries(STUDIODESK_BLOCKS.map((b) => [b.id, b]));
+    const full = desk.blocks.length >= 8;
+    return `
+      <div class="game-board stack-4">
+        <div class="game-board-head">
+          <div>
+            <span class="badge badge-accent">OPEN-ENDED · No Right Answers</span>
+            <h2 style="margin-top:6px;">StudioDesk — Build Your Ideal Week</h2>
+            <p class="panel-subtitle">Tap blocks below to fill your 8-slot studio calendar (repeats allowed!). Tap any placed slot to clear it.</p>
+          </div>
+          <span class="badge badge-neutral mono">${desk.blocks.length} / 8 slots</span>
+        </div>
+        <div class="studio-canvas">
+          ${Array.from({ length: 8 }).map((_, i) => {
+            const bid = desk.blocks[i];
+            const blk = bid ? blockMap[bid] : null;
+            return blk
+              ? `<button type="button" class="studio-slot is-filled" style="background:${blk.color};" data-desk-unslot="${i}">
+                  <span>${esc(blk.label)}</span>
+                </button>`
+              : `<div class="studio-slot">Slot ${i + 1}</div>`;
+          }).join('')}
+        </div>
+        <div>
+          <span class="field-label" style="display:block;margin-bottom:8px;">Activity Palette</span>
+          <div class="studio-palette">
+            ${STUDIODESK_BLOCKS.map((b) => `
+              <button type="button" class="studio-block-btn" data-desk-add="${b.id}" ${full ? 'disabled' : ''}>
+                <span class="studio-block-swatch" style="background:${b.color};"></span>
+                <strong style="font-size:0.84rem;color:var(--ink-primary);">${esc(b.label)}</strong>
+                <span style="font-size:0.74rem;color:var(--ink-muted);">${esc(b.sub)}</span>
+              </button>
+            `).join('')}
+          </div>
         </div>
         <div class="row-between">
-          <span class="field-hint">${lex.cuts.size} word(s) cut</span>
-          <button type="button" class="btn btn-primary" id="scalpel-next-btn">${lex.scalpelIdx + 1 < LEXILINK_DATA.scalpel.length ? 'Next Sentence →' : 'Score LexiLink →'}</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="desk-clear-btn">Clear Calendar</button>
+          <button type="button" class="btn btn-primary" id="desk-save-btn" ${desk.blocks.length < 4 ? 'disabled' : ''}>Save My Week →</button>
         </div>
       </div>
     `;
   };
 
-  /* ---------------- GAME 2: NUMGRID ---------------- */
+  // 3. ProjectPitch — Pick Your 2 Team Seats Across 3 Studio Launches
+  let pitch = null;
+  const initPitch = () => {
+    pitch = { roundIdx: 0, picks: {} };
+  };
+  const renderPitchGame = () => {
+    const rnd = PROJECTPITCH_ROUNDS[pitch.roundIdx];
+    const picked = pitch.picks[rnd.id] || [];
+    return `
+      <div class="game-board stack-4">
+        <div class="game-board-head">
+          <div>
+            <span class="badge badge-accent">OPEN-ENDED · Scene ${pitch.roundIdx + 1} of ${PROJECTPITCH_ROUNDS.length}</span>
+            <h2 style="margin-top:6px;">${esc(rnd.title)}</h2>
+            <p class="panel-subtitle">${esc(rnd.prompt)}</p>
+          </div>
+          <span class="badge badge-neutral mono">${picked.length} / 2 picked</span>
+        </div>
+        <div class="seat-grid">
+          ${rnd.seats.map((s) => `
+            <button type="button" class="seat-card ${picked.includes(s.id) ? 'is-selected' : ''}" data-pitch-seat="${s.id}">
+              <strong>${esc(s.title)}</strong>
+              <span>${esc(s.desc)}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div class="row-between">
+          <span class="field-hint">There is no optimal team seat — pick what genuinely draws you in.</span>
+          <button type="button" class="btn btn-primary" id="pitch-next-btn" ${picked.length !== 2 ? 'disabled' : ''}>
+            ${pitch.roundIdx + 1 < PROJECTPITCH_ROUNDS.length ? 'Next Scene →' : 'Save Team Profile →'}
+          </button>
+        </div>
+      </div>
+    `;
+  };
+
+  // 4. SparkDeck — 12-Card Rapid Energy Bin Sorter
+  let spark = null;
+  const initSpark = () => {
+    spark = { idx: 0, ratings: {} };
+  };
+  const handleSparkRate = (val) => {
+    const card = SPARKDECK_CARDS[spark.idx];
+    if (!card) return;
+    spark.ratings[card.id] = val;
+    spark.idx++;
+    if (spark.idx >= SPARKDECK_CARDS.length) {
+      const ev = evaluateSparkDeck(spark.ratings);
+      finishDiscovery('sparkdeck', { ratings: spark.ratings }, ev, 'Energy map calibrated across 12 work moments');
+      return;
+    }
+    render();
+  };
+  const renderSparkGame = () => {
+    const card = SPARKDECK_CARDS[spark.idx];
+    const energizeCount = Object.values(spark.ratings).filter((v) => v === 'energize').length;
+    const drainCount = Object.values(spark.ratings).filter((v) => v === 'drain').length;
+    return `
+      <div class="game-board stack-4">
+        <div class="game-board-head">
+          <div>
+            <span class="badge badge-accent">OPEN-ENDED · Card ${spark.idx + 1} of ${SPARKDECK_CARDS.length}</span>
+            <h2 style="margin-top:6px;">SparkDeck Energy Sorter</h2>
+            <p class="panel-subtitle">Sort on instinct using clicks or keys <strong>1</strong>, <strong>2</strong>, <strong>3</strong>.</p>
+          </div>
+          <div class="row-wrap">
+            <span class="badge badge-good">${energizeCount} energize</span>
+            <span class="badge badge-crit">${drainCount} drain</span>
+          </div>
+        </div>
+        <div class="spark-card-stage">
+          <span class="mono" style="font-size:0.72rem;color:#94A3B8;">HOW DOES THIS FEEL?</span>
+          <h3 style="color:#FFFFFF;font-size:1.35rem;max-width:520px;">${esc(card.text)}</h3>
+        </div>
+        <div class="spark-bins">
+          <button type="button" class="spark-bin-btn" data-spark-rate="drain"><kbd>1</kbd><span style="color:#B91C1C;">Drains Me</span></button>
+          <button type="button" class="spark-bin-btn" data-spark-rate="neutral"><kbd>2</kbd><span style="color:#64748B;">Neutral</span></button>
+          <button type="button" class="spark-bin-btn" data-spark-rate="energize"><kbd>3</kbd><span style="color:#0F5C47;">Energizes Me</span></button>
+        </div>
+      </div>
+    `;
+  };
+
+  /* ---------------- TRACK 2: APTITUDE PUZZLES (MISTAKES LOGGED) ---------------- */
+
+  // 5. NumGrid
   let num = null;
   const initNum = () => {
     num = {
-      phase: 'target', // target | seq | est
+      phase: 'target',
       targetIdx: 0,
-      exprTokens: [], // { label, val, tileIdx? }
+      exprTokens: [],
       usedTiles: new Set(),
       targetsSolved: 0,
       seqIdx: 0,
@@ -363,6 +582,7 @@ export function mountSeekerView(container) {
       estIdx: 0,
       estVal: NUMGRID_DATA.estimates[0].defaultVal,
       estScoreSum: 0,
+      mistakeLog: [],
     };
   };
   const renderNumGame = () => {
@@ -374,28 +594,20 @@ export function mountSeekerView(container) {
         <div class="game-board stack-4">
           <div class="game-board-head">
             <div>
-              <span class="badge badge-accent">NUMBER GAME · Stage 1 of 3</span>
+              <span class="badge badge-info">NUMBER LOGIC · Stage 1 of 3</span>
               <h2 style="margin-top:6px;">Target Equation (${num.targetIdx + 1}/${NUMGRID_DATA.targets.length})</h2>
               <p class="panel-subtitle">${esc(t.hint)}</p>
             </div>
           </div>
           <div class="target-display">
-            <div>
-              <div style="font-size:0.72rem;color:#94A3B8;font-family:var(--font-mono);">HIT TARGET</div>
-              <div class="target-num">${t.target}</div>
-            </div>
-            <div style="text-align:right;">
-              <div style="font-size:0.72rem;color:#94A3B8;font-family:var(--font-mono);">LIVE RESULT</div>
-              <div class="target-num" style="color:${hitTarget ? '#34D399' : '#FFFFFF'};">${liveVal === null ? '—' : liveVal}</div>
-            </div>
+            <div><div style="font-size:0.72rem;color:#94A3B8;font-family:var(--font-mono);">HIT TARGET</div><div class="target-num">${t.target}</div></div>
+            <div style="text-align:right;"><div style="font-size:0.72rem;color:#94A3B8;font-family:var(--font-mono);">LIVE RESULT</div><div class="target-num" style="color:${hitTarget ? '#34D399' : '#FFFFFF'};">${liveVal === null ? '—' : liveVal}</div></div>
           </div>
           <div class="expr-display">
             ${num.exprTokens.length ? num.exprTokens.map((tok) => `<span>${esc(tok.label)}</span>`).join('') : '<span class="field-hint">Tap number tiles and operators below…</span>'}
           </div>
           <div class="row-wrap" style="justify-content:center;">
-            ${t.tiles.map((v, i) => `
-              <button type="button" class="num-tile-btn" data-num-tile="${i}" data-num-val="${v}" ${num.usedTiles.has(i) ? 'disabled' : ''}>${v}</button>
-            `).join('')}
+            ${t.tiles.map((v, i) => `<button type="button" class="num-tile-btn" data-num-tile="${i}" data-num-val="${v}" ${num.usedTiles.has(i) ? 'disabled' : ''}>${v}</button>`).join('')}
           </div>
           <div class="row-wrap" style="justify-content:center;">
             ${['+', '−', '×', '÷'].map((op) => `<button type="button" class="op-tile-btn" data-num-op="${op}">${op}</button>`).join('')}
@@ -403,7 +615,7 @@ export function mountSeekerView(container) {
             <button type="button" class="btn btn-ghost btn-sm" id="num-clear-btn">Clear</button>
           </div>
           <div class="row-between">
-            <button type="button" class="btn btn-ghost btn-sm" id="num-skip-target-btn">Skip puzzle →</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="num-skip-target-btn">Skip puzzle (logged) →</button>
             <button type="button" class="btn btn-primary" id="num-lock-target-btn" ${!hitTarget ? 'disabled' : ''}>${hitTarget ? 'Locked! Next →' : 'Match target to advance'}</button>
           </div>
         </div>
@@ -415,9 +627,9 @@ export function mountSeekerView(container) {
         <div class="game-board stack-4">
           <div class="game-board-head">
             <div>
-              <span class="badge badge-accent">NUMBER GAME · Stage 2 of 3</span>
+              <span class="badge badge-info">NUMBER LOGIC · Stage 2 of 3</span>
               <h2 style="margin-top:6px;">Sequence Decoder (${num.seqIdx + 1}/${NUMGRID_DATA.sequences.length})</h2>
-              <p class="panel-subtitle">Pick the next number in the pattern.</p>
+              <p class="panel-subtitle">Pick the next number in the pattern. Misses are logged.</p>
             </div>
           </div>
           <div class="seq-strip">
@@ -435,9 +647,9 @@ export function mountSeekerView(container) {
       <div class="game-board stack-4">
         <div class="game-board-head">
           <div>
-            <span class="badge badge-accent">NUMBER GAME · Stage 3 of 3</span>
+            <span class="badge badge-info">NUMBER LOGIC · Stage 3 of 3</span>
             <h2 style="margin-top:6px;">Quick Estimate Gauge (${num.estIdx + 1}/${NUMGRID_DATA.estimates.length})</h2>
-            <p class="panel-subtitle">Drag the dial to your mental-math estimate.</p>
+            <p class="panel-subtitle">Dial in your mental-math estimate.</p>
           </div>
         </div>
         <div class="target-display" style="flex-direction:column;text-align:center;">
@@ -454,15 +666,10 @@ export function mountSeekerView(container) {
     `;
   };
 
-  /* ---------------- GAME 3: CIRCUITROUTE ---------------- */
+  // 6. CircuitRoute
   let circ = null;
   const initCirc = () => {
-    circ = {
-      levelIdx: 0,
-      grid: deepClone(CIRCUIT_LEVELS[0].grid),
-      moves: 0,
-      solvedLevels: 0,
-    };
+    circ = { levelIdx: 0, grid: deepClone(CIRCUIT_LEVELS[0].grid), moves: 0, solvedLevels: 0, mistakeLog: [] };
   };
   const renderCircGame = () => {
     const lvl = CIRCUIT_LEVELS[circ.levelIdx];
@@ -471,7 +678,7 @@ export function mountSeekerView(container) {
       <div class="game-board stack-4">
         <div class="game-board-head">
           <div>
-            <span class="badge badge-accent">SPATIAL PUZZLE · ${esc(lvl.name)}</span>
+            <span class="badge badge-info">SPATIAL PUZZLE · ${esc(lvl.name)}</span>
             <h2 style="margin-top:6px;">CircuitRoute</h2>
             <p class="panel-subtitle">Click tiles to rotate 90° clockwise. Energize every yellow relay and reach OUT.</p>
           </div>
@@ -491,7 +698,7 @@ export function mountSeekerView(container) {
             <button type="button" class="btn btn-primary" id="circ-next-btn">
               ${trace.solved
                 ? (circ.levelIdx + 1 < CIRCUIT_LEVELS.length ? 'Circuit Live! Next Level →' : 'All Circuits Live! Finish →')
-                : 'Skip to Next / Finish →'}
+                : 'Skip Level (logged) →'}
             </button>
           </div>
         </div>
@@ -499,27 +706,16 @@ export function mountSeekerView(container) {
     `;
   };
 
-  /* ---------------- GAME 4: SIGNALMATCH ---------------- */
+  // 7. SignalMatch
   let sig = null;
   const initSig = () => {
-    sig = {
-      phase: 'matrix', // matrix | memory
-      matrixIdx: 0,
-      matrixCorrect: 0,
-      memIdx: 0,
-      memShowing: false,
-      memPicked: new Set(),
-      memCorrectRounds: 0,
-    };
+    sig = { phase: 'matrix', matrixIdx: 0, matrixCorrect: 0, memIdx: 0, memShowing: false, memPicked: new Set(), memCorrectRounds: 0, mistakeLog: [] };
   };
   const startMemoryFlash = () => {
     sig.memShowing = true;
     sig.memPicked = new Set();
     render();
-    const tid = setTimeout(() => {
-      sig.memShowing = false;
-      render();
-    }, 1500);
+    const tid = setTimeout(() => { sig.memShowing = false; render(); }, 1500);
     activeTimers.push(tid);
   };
   const renderSigGame = () => {
@@ -529,23 +725,16 @@ export function mountSeekerView(container) {
         <div class="game-board stack-5">
           <div class="game-board-head">
             <div>
-              <span class="badge badge-accent">PATTERN &amp; MEMORY · Round 1 of 2</span>
+              <span class="badge badge-info">PATTERN &amp; MEMORY · Round 1 of 2</span>
               <h2 style="margin-top:6px;">${esc(m.title)} (${sig.matrixIdx + 1}/${SIGNALMATCH_DATA.matrices.length})</h2>
               <p class="panel-subtitle">Choose the tile that completes the bottom-right slot.</p>
             </div>
           </div>
           <div class="raven-grid">
-            ${m.cells.map((cell) => cell
-              ? `<div class="raven-cell">${renderCellSvg(cell)}</div>`
-              : `<div class="raven-cell raven-cell--blank">?</div>`
-            ).join('')}
+            ${m.cells.map((cell) => cell ? `<div class="raven-cell">${renderCellSvg(cell)}</div>` : `<div class="raven-cell raven-cell--blank">?</div>`).join('')}
           </div>
           <div class="raven-options">
-            ${m.options.map((opt) => `
-              <button type="button" class="raven-opt-btn" data-raven-opt="${opt.id}" aria-label="Option ${opt.id}">
-                ${renderCellSvg(opt)}
-              </button>
-            `).join('')}
+            ${m.options.map((opt) => `<button type="button" class="raven-opt-btn" data-raven-opt="${opt.id}" aria-label="Option ${opt.id}">${renderCellSvg(opt)}</button>`).join('')}
           </div>
         </div>
       `;
@@ -556,7 +745,7 @@ export function mountSeekerView(container) {
       <div class="game-board stack-4" style="text-align:center;">
         <div class="game-board-head" style="text-align:left;">
           <div>
-            <span class="badge badge-accent">PATTERN &amp; MEMORY · Round 2 of 2</span>
+            <span class="badge badge-info">PATTERN &amp; MEMORY · Round 2 of 2</span>
             <h2 style="margin-top:6px;">Grid Flash Memory (${sig.memIdx + 1}/${SIGNALMATCH_DATA.memoryRounds.length})</h2>
             <p class="panel-subtitle">${sig.memShowing ? 'Memorize the glowing tiles…' : `Tap the ${mr.cells.length} tiles that flashed!`}</p>
           </div>
@@ -577,24 +766,14 @@ export function mountSeekerView(container) {
     `;
   };
 
-  /* ---------------- GAME 5: CIPHERDESK ---------------- */
+  // 8. CipherDesk
   let cip = null;
   const initCip = () => {
     const picked = CIPHERDESK_WORDS[Math.floor(Math.random() * CIPHERDESK_WORDS.length)];
-    cip = {
-      target: picked.word,
-      clue: picked.clue,
-      guesses: [], // { word, statuses }
-      current: '',
-      keyState: {},
-      showClue: true,
-    };
+    cip = { target: picked.word, clue: picked.clue, guesses: [], current: '', keyState: {}, mistakeLog: [] };
   };
-  const submitCipherGuess = () => {
-    if (cip.current.length !== 5) {
-      showToast('Enter a 5-letter word.', 'warn');
-      return;
-    }
+  const checkCipherGuess = () => {
+    if (cip.current.length !== 5) { showToast('Enter a 5-letter word.', 'warn'); return; }
     const word = cip.current.toUpperCase();
     const statuses = evaluateCipherGuess(word, cip.target);
     cip.guesses.push({ word, statuses });
@@ -603,18 +782,18 @@ export function mountSeekerView(container) {
     for (let i = 0; i < 5; i++) {
       const ch = word[i];
       const st = statuses[i];
-      if (!cip.keyState[ch] || rank[st] > rank[cip.keyState[ch]]) {
-        cip.keyState[ch] = st;
-      }
+      if (!cip.keyState[ch] || rank[st] > rank[cip.keyState[ch]]) cip.keyState[ch] = st;
     }
     if (word === cip.target) {
       const pts = Math.max(62, 100 - (cip.guesses.length - 1) * 7);
-      finishGame('cipherdesk', pts, { solved: true, tries: cip.guesses.length, word: cip.target }, `Cracked "${cip.target}" in ${cip.guesses.length} ${cip.guesses.length === 1 ? 'try' : 'tries'}!`);
+      finishPuzzle('cipherdesk', pts, { solved: true, tries: cip.guesses.length, word: cip.target, mistakeLog: cip.mistakeLog }, `Cracked "${cip.target}" in ${cip.guesses.length} ${cip.guesses.length === 1 ? 'try' : 'tries'}!`);
       return;
     }
+    const exactN = statuses.filter((s) => s === 'exact').length;
+    const presN = statuses.filter((s) => s === 'present').length;
+    cip.mistakeLog.push({ stage: `Try ${cip.guesses.length}`, detail: `"${word}" (${exactN} exact, ${presN} present)` });
     if (cip.guesses.length >= 6) {
-      const greens = statuses.filter((s) => s === 'exact').length;
-      finishGame('cipherdesk', 28 + greens * 8, { solved: false, tries: 6, word: cip.target }, `The word was "${cip.target}"`);
+      finishPuzzle('cipherdesk', 28 + exactN * 8, { solved: false, tries: 6, word: cip.target, mistakeLog: cip.mistakeLog }, `The word was "${cip.target}"`);
       return;
     }
     render();
@@ -635,7 +814,7 @@ export function mountSeekerView(container) {
       <div class="game-board stack-4">
         <div class="game-board-head">
           <div>
-            <span class="badge badge-accent">DEDUCTION · 6 Attempts</span>
+            <span class="badge badge-info">DEDUCTION · 6 Attempts</span>
             <h2 style="margin-top:6px;">CipherDesk</h2>
             <p class="panel-subtitle">Clue: <strong>${esc(cip.clue)}</strong></p>
           </div>
@@ -655,16 +834,11 @@ export function mountSeekerView(container) {
     `;
   };
 
-  /* ---------------- GAME 6: TRIAGERUSH ---------------- */
+  // 9. TriageRush
   let rush = null;
+  const RUSH_LABELS = { 1: 'Firefight Now', 2: 'Queue Next', 3: 'Delegate', 4: 'Defer / Drop' };
   const initRush = () => {
-    rush = {
-      started: false,
-      idx: 0,
-      correct: 0,
-      streak: 0,
-      timeLeft: 45,
-    };
+    rush = { started: false, idx: 0, correct: 0, streak: 0, timeLeft: 45, mistakeLog: [] };
   };
   const startRushClock = () => {
     rush.started = true;
@@ -675,8 +849,10 @@ export function mountSeekerView(container) {
       if (clock) clock.textContent = `${rush.timeLeft}s`;
       if (bar) bar.style.width = `${(rush.timeLeft / 45) * 100}%`;
       if (rush.timeLeft === 0) {
+        const remaining = TRIAGERUSH_CARDS.length - rush.idx;
+        if (remaining > 0) rush.mistakeLog.push({ stage: 'Clock', detail: `${remaining} card(s) left unsorted when 45s ended` });
         const score = Math.round((rush.correct / TRIAGERUSH_CARDS.length) * 100);
-        finishGame('triagerush', score, { correct: rush.correct, total: TRIAGERUSH_CARDS.length }, `Time! Sorted ${rush.correct}/${TRIAGERUSH_CARDS.length} accurately`);
+        finishPuzzle('triagerush', score, { correct: rush.correct, total: TRIAGERUSH_CARDS.length, mistakeLog: rush.mistakeLog }, `Time! Sorted ${rush.correct}/${TRIAGERUSH_CARDS.length} accurately`);
       }
     }, 1000);
     activeTimers.push(iv);
@@ -691,11 +867,15 @@ export function mountSeekerView(container) {
       rush.streak++;
     } else {
       rush.streak = 0;
+      rush.mistakeLog.push({
+        stage: `Card ${rush.idx + 1}`,
+        detail: `"${card.text}" — picked ${RUSH_LABELS[choice]}, best was ${RUSH_LABELS[card.correct]}`,
+      });
     }
     rush.idx++;
     if (rush.idx >= TRIAGERUSH_CARDS.length) {
       const score = Math.round((rush.correct / TRIAGERUSH_CARDS.length) * 100);
-      finishGame('triagerush', score, { correct: rush.correct, total: TRIAGERUSH_CARDS.length }, `Sorted ${rush.correct}/${TRIAGERUSH_CARDS.length} cards!`);
+      finishPuzzle('triagerush', score, { correct: rush.correct, total: TRIAGERUSH_CARDS.length, mistakeLog: rush.mistakeLog }, `Sorted ${rush.correct}/${TRIAGERUSH_CARDS.length} cards!`);
       return;
     }
     render();
@@ -704,9 +884,9 @@ export function mountSeekerView(container) {
     if (!rush.started) {
       return `
         <div class="game-board stack-4" style="text-align:center;padding:42px 24px;">
-          <span class="badge badge-accent" style="margin:0 auto;">SPEED ARCADE · 45 SECONDS</span>
+          <span class="badge badge-info" style="margin:0 auto;">SPEED ARCADE · 45 SECONDS</span>
           <h2>TriageRush</h2>
-          <p style="max-width:460px;margin:0 auto;">10 incoming workplace pings. Hit <strong>1</strong> Firefight, <strong>2</strong> Queue Next, <strong>3</strong> Delegate, or <strong>4</strong> Defer as fast and cleanly as possible.</p>
+          <p style="max-width:460px;margin:0 auto;">10 incoming pings. Hit <strong>1</strong> Firefight, <strong>2</strong> Queue Next, <strong>3</strong> Delegate, or <strong>4</strong> Defer. Misses are logged at the end.</p>
           <div><button type="button" class="btn btn-primary btn-lg" id="rush-start-btn">Start 45s Conveyor →</button></div>
         </div>
       `;
@@ -716,11 +896,11 @@ export function mountSeekerView(container) {
       <div class="game-board stack-4">
         <div class="game-board-head">
           <div>
-            <span class="badge badge-accent">Card ${rush.idx + 1} of ${TRIAGERUSH_CARDS.length}</span>
+            <span class="badge badge-info">Card ${rush.idx + 1} of ${TRIAGERUSH_CARDS.length}</span>
             <h2 style="margin-top:6px;">TriageRush</h2>
           </div>
           <div class="row-wrap">
-            <span class="badge badge-good">Streak ${rush.streak}🔥</span>
+            <span class="badge badge-good">Streak ${rush.streak}</span>
             <span class="badge badge-warn mono" id="rush-time-num">${rush.timeLeft}s</span>
           </div>
         </div>
@@ -748,7 +928,7 @@ export function mountSeekerView(container) {
     return `
       <div class="page-shell stack-6">
         <div class="row-between" style="flex-wrap:wrap;">
-          <button type="button" class="btn btn-secondary btn-sm" id="analytics-back-hub-btn">← Back to Game Hub</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="analytics-back-hub-btn">← Back to Arcade Hub</button>
           <div class="row-wrap">
             <button type="button" class="btn btn-soft btn-sm" id="analytics-sample-btn">Load Balanced Sample</button>
             <button type="button" class="btn btn-secondary btn-sm" id="export-seeker-json-btn">Export Profile JSON</button>
@@ -761,32 +941,33 @@ export function mountSeekerView(container) {
             <h2>${esc(profile.archetype.title)}</h2>
             <p>${esc(profile.archetype.tagline)}</p>
           </div>
-          <div class="kpi-cell" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.16);min-width:170px;">
+          <div class="kpi-cell" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.16);min-width:185px;">
             <div class="kpi-label" style="color:#94A3B8;">Games Completed</div>
-            <div class="kpi-value" style="color:#FFFFFF;">${profile.gamesPlayed} / 6</div>
-            <div class="kpi-note" style="color:#CBD5E1;">${profile.completionPct}% profile signal</div>
+            <div class="kpi-value" style="color:#FFFFFF;">${profile.gamesPlayed} / 9</div>
+            <div class="kpi-note" style="color:#CBD5E1;">${profile.discoveryPlayed}/4 enjoy · ${profile.puzzlesPlayed}/5 puzzles</div>
           </div>
         </section>
 
-        <section class="game-summary-strip">
-          ${GAME_CATALOG.map((g) => {
-            const rec = state.games[g.id] || {};
-            return `
-              <div class="game-mini-stat">
-                <div style="font-size:0.74rem;font-weight:700;color:var(--ink-secondary);">${esc(g.title)}</div>
-                <div class="mono" style="font-size:1.25rem;font-weight:700;color:${rec.played ? g.color : 'var(--ink-muted)'};margin:3px 0;">${rec.played ? `${rec.score}%` : '—'}</div>
-                <div style="font-size:0.7rem;color:var(--ink-muted);">${rec.enjoy ? `Enjoy ${rec.enjoy}/5` : (rec.played ? 'Rate flow' : 'Play')}</div>
+        ${profile.discoveryInsights.length
+          ? `<section class="panel stack-3">
+              <h3>What Your Instincts Revealed (Open-Ended Track)</h3>
+              <div class="grid-2">
+                ${profile.discoveryInsights.map((d) => `
+                  <div class="panel-recessed">
+                    <div class="field-label" style="color:var(--seeker-accent);">${esc(d.title)}</div>
+                    <p style="font-size:0.86rem;margin-top:4px;">${esc(d.insight)}</p>
+                  </div>
+                `).join('')}
               </div>
-            `;
-          }).join('')}
-        </section>
+            </section>`
+          : ''}
 
         <div class="grid-2">
           <section class="panel">
             <div class="panel-header">
               <div>
                 <h3>Enjoyment vs. Aptitude Map</h3>
-                <p class="panel-subtitle">Game performance (X) plotted against your post-game flow rating (Y).</p>
+                <p class="panel-subtitle">Aptitude puzzles (X) vs. open-ended discovery enjoyment (Y).</p>
               </div>
             </div>
             ${renderQuadrantChart(profile.dimensions)}
@@ -794,7 +975,7 @@ export function mountSeekerView(container) {
               <div class="quadrant-legend-item"><span class="quadrant-swatch" style="background:#16654E;"></span><strong>Thrive:</strong> High Enjoy + High Aptitude</div>
               <div class="quadrant-legend-item"><span class="quadrant-swatch" style="background:#1D4ED8;"></span><strong>Develop Into:</strong> High Enjoy + Growth Gap</div>
               <div class="quadrant-legend-item"><span class="quadrant-swatch" style="background:#B45309;"></span><strong>Burnout Risk:</strong> High Aptitude + Low Enjoy</div>
-              <div class="quadrant-legend-item"><span class="quadrant-swatch" style="background:#64748B;"></span><strong>Delegate / Avoid:</strong> Lower on both</div>
+              <div class="quadrant-legend-item"><span class="quadrant-swatch" style="background:#64748B;"></span><strong>Delegate:</strong> Lower on both</div>
             </div>
           </section>
 
@@ -802,7 +983,7 @@ export function mountSeekerView(container) {
             <div class="panel-header">
               <div>
                 <h3>6-Dimension Balance</h3>
-                <p class="panel-subtitle">Solid green = Enjoyment &nbsp;·&nbsp; Dashed blue = Game Aptitude</p>
+                <p class="panel-subtitle">Solid green = Enjoyment &nbsp;·&nbsp; Dashed blue = Puzzle Aptitude</p>
               </div>
             </div>
             ${renderRadarChart(profile.dimensions)}
@@ -823,7 +1004,7 @@ export function mountSeekerView(container) {
           <div class="panel-header">
             <div>
               <h3>Career Path Recommendations</h3>
-              <p class="panel-subtitle">12 roles mapped across your experienced enjoyment, game aptitude, and growth horizon.</p>
+              <p class="panel-subtitle">12 roles mapped across your open-ended enjoyment signals and scored puzzle results.</p>
             </div>
           </div>
           <div class="subtabs">
@@ -842,10 +1023,7 @@ export function mountSeekerView(container) {
                 ${careerList.map((c) => `
                   <article class="career-card">
                     <div class="row-between">
-                      <div>
-                        <span class="badge badge-accent">${esc(c.track)}</span>
-                        <h4 style="margin-top:6px;">${esc(c.title)}</h4>
-                      </div>
+                      <div><span class="badge badge-accent">${esc(c.track)}</span><h4 style="margin-top:6px;">${esc(c.title)}</h4></div>
                       <span class="badge ${c.overallFit >= 72 ? 'badge-good' : 'badge-warn'} mono">${c.overallFit}%</span>
                     </div>
                     <p style="font-size:0.86rem;">${esc(c.summary)}</p>
@@ -863,13 +1041,36 @@ export function mountSeekerView(container) {
                   </article>
                 `).join('')}
               </div>`
-            : `<div class="empty-state"><h3>No roles in this bucket yet</h3><p>Play more games and rate your enjoyment to sharpen the contrast.</p></div>`}
+            : `<div class="empty-state"><h3>No roles in this bucket yet</h3><p>Explore more discovery games and puzzles to sharpen the contrast.</p></div>`}
         </section>
+
+        ${profile.totalMistakes > 0
+          ? `<section class="panel stack-3">
+              <div class="row-between">
+                <div>
+                  <h3>Logged Puzzle Attempts &amp; Misses</h3>
+                  <p class="panel-subtitle">Tracked privately across scored puzzles so you can review growth areas.</p>
+                </div>
+                <span class="badge badge-warn">${profile.totalMistakes} logged</span>
+              </div>
+              <div class="grid-2">
+                ${profile.mistakeLogs.map((ml) => {
+                  const meta = GAME_CATALOG.find((g) => g.id === ml.gameId);
+                  return `<div class="panel-recessed">
+                    <div class="field-label">${esc(meta?.title || ml.gameId)} (${ml.count})</div>
+                    <ul style="margin:6px 0 0;padding-left:18px;font-size:0.82rem;color:var(--ink-secondary);">
+                      ${ml.entries.map((e) => `<li><strong>${esc(e.stage)}:</strong> ${esc(e.detail)}</li>`).join('')}
+                    </ul>
+                  </div>`;
+                }).join('')}
+              </div>
+            </section>`
+          : ''}
 
         <div class="roadmap-note">
           <div>
             <strong>Employer Sharing (v3 Roadmap)</strong>
-            <p style="font-size:0.84rem;margin-top:3px;">Your Job Seeker results stay private today. Future v3 releases will let you selectively share verified arcade badges with hiring teams.</p>
+            <p style="font-size:0.84rem;margin-top:3px;">Your Job Seeker results stay private today. Future v3 releases will let you selectively share verified RoleBench badges with hiring teams.</p>
           </div>
           <a href="#/admin" class="btn btn-secondary btn-sm">Open Employer Studio →</a>
         </div>
@@ -880,9 +1081,12 @@ export function mountSeekerView(container) {
   const launchGame = (gameId) => {
     clearSideEffects();
     activeGameId = gameId;
-    pendingPulse = null;
+    pendingOutcome = null;
     viewMode = 'game';
     if (gameId === 'lexilink') initLex();
+    if (gameId === 'studiodesk') initDesk();
+    if (gameId === 'projectpitch') initPitch();
+    if (gameId === 'sparkdeck') initSpark();
     if (gameId === 'numgrid') initNum();
     if (gameId === 'circuitroute') initCirc();
     if (gameId === 'signalmatch') initSig();
@@ -901,8 +1105,11 @@ export function mountSeekerView(container) {
       container.innerHTML = renderAnalytics(profile);
     } else {
       let bodyHtml = '';
-      if (pendingPulse) bodyHtml = renderPulseCard();
+      if (pendingOutcome) bodyHtml = renderOutcomeCard();
       else if (activeGameId === 'lexilink') bodyHtml = renderLexGame();
+      else if (activeGameId === 'studiodesk') bodyHtml = renderDeskGame();
+      else if (activeGameId === 'projectpitch') bodyHtml = renderPitchGame();
+      else if (activeGameId === 'sparkdeck') bodyHtml = renderSparkGame();
       else if (activeGameId === 'numgrid') bodyHtml = renderNumGame();
       else if (activeGameId === 'circuitroute') bodyHtml = renderCircGame();
       else if (activeGameId === 'signalmatch') bodyHtml = renderSigGame();
@@ -913,101 +1120,60 @@ export function mountSeekerView(container) {
         <div class="game-stage-shell">
           <div class="game-stage-bar">
             <button type="button" class="btn btn-secondary btn-sm" id="stage-back-btn">← All Games</button>
-            <span class="mono" style="font-size:0.75rem;color:var(--ink-muted);">${profile.gamesPlayed}/6 completed</span>
+            <span class="mono" style="font-size:0.75rem;color:var(--ink-muted);">${profile.gamesPlayed}/9 completed</span>
           </div>
           ${bodyHtml}
         </div>
       `;
     }
 
-    bindEvents();
+    bindEvents(profile);
   };
 
-  const bindEvents = () => {
-    // Global keyboard hooks for CipherDesk & TriageRush
-    if (keyListener) {
-      window.removeEventListener('keydown', keyListener);
-      keyListener = null;
-    }
-    if (viewMode === 'game' && !pendingPulse && activeGameId === 'cipherdesk') {
+  const bindEvents = (profile) => {
+    if (keyListener) { window.removeEventListener('keydown', keyListener); keyListener = null; }
+    if (viewMode === 'game' && !pendingOutcome && activeGameId === 'cipherdesk') {
       keyListener = (e) => {
         if (e.metaKey || e.ctrlKey || e.altKey) return;
-        if (e.key === 'Enter') { e.preventDefault(); submitCipherGuess(); }
+        if (e.key === 'Enter') { e.preventDefault(); checkCipherGuess(); }
         else if (e.key === 'Backspace') { cip.current = cip.current.slice(0, -1); render(); }
-        else if (/^[a-zA-Z]$/.test(e.key) && cip.current.length < 5) {
-          cip.current += e.key.toUpperCase();
-          render();
-        }
+        else if (/^[a-zA-Z]$/.test(e.key) && cip.current.length < 5) { cip.current += e.key.toUpperCase(); render(); }
       };
       window.addEventListener('keydown', keyListener);
-    } else if (viewMode === 'game' && !pendingPulse && activeGameId === 'triagerush' && rush?.started) {
+    } else if (viewMode === 'game' && !pendingOutcome && activeGameId === 'triagerush' && rush?.started) {
+      keyListener = (e) => { if (['1', '2', '3', '4'].includes(e.key)) handleRushPick(Number(e.key)); };
+      window.addEventListener('keydown', keyListener);
+    } else if (viewMode === 'game' && !pendingOutcome && activeGameId === 'sparkdeck') {
       keyListener = (e) => {
-        if (['1', '2', '3', '4'].includes(e.key)) handleRushPick(Number(e.key));
+        if (e.key === '1') handleSparkRate('drain');
+        if (e.key === '2') handleSparkRate('neutral');
+        if (e.key === '3') handleSparkRate('energize');
       };
       window.addEventListener('keydown', keyListener);
     }
 
-    // Hub buttons
-    container.querySelectorAll('[data-play-game]').forEach((btn) => {
-      btn.addEventListener('click', () => launchGame(btn.dataset.playGame));
-    });
-    container.querySelector('#hub-analytics-btn')?.addEventListener('click', () => {
-      clearSideEffects();
-      viewMode = 'analytics';
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-    container.querySelector('#hub-sample-btn')?.addEventListener('click', () => {
-      clearSideEffects();
-      state = deepClone(SAMPLE_SEEKER_ANSWERS);
-      persist();
-      viewMode = 'analytics';
-      render();
-      showToast('Loaded balanced 6-game sample profile.', 'good');
-    });
-    container.querySelector('#hub-reset-btn')?.addEventListener('click', () => {
-      clearSideEffects();
-      state = resetSeekerState();
-      viewMode = 'hub';
-      render();
-      showToast('Arcade progress reset.');
-    });
-    container.querySelectorAll('[data-vibe-id]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.vibes[btn.dataset.vibeId] = btn.dataset.vibeVal;
-        persist();
-        render();
-      });
-    });
+    // Hub
+    container.querySelectorAll('[data-play-game]').forEach((btn) => btn.addEventListener('click', () => launchGame(btn.dataset.playGame)));
+    container.querySelector('#hub-analytics-btn')?.addEventListener('click', () => { clearSideEffects(); viewMode = 'analytics'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    container.querySelector('#hub-sample-btn')?.addEventListener('click', () => { clearSideEffects(); state = deepClone(SAMPLE_SEEKER_ANSWERS); persist(); viewMode = 'analytics'; render(); showToast('Loaded 9-game sample profile.', 'good'); });
+    container.querySelector('#hub-reset-btn')?.addEventListener('click', () => { clearSideEffects(); state = resetSeekerState(); viewMode = 'hub'; render(); showToast('Arcade progress reset.'); });
+    container.querySelectorAll('[data-vibe-id]').forEach((btn) => btn.addEventListener('click', () => { state.vibes[btn.dataset.vibeId] = btn.dataset.vibeVal; persist(); render(); }));
 
-    // Stage back & Pulse rating
-    container.querySelector('#stage-back-btn')?.addEventListener('click', () => {
-      clearSideEffects();
-      pendingPulse = null;
-      viewMode = 'hub';
-      render();
-    });
+    // Outcome / back
+    container.querySelector('#stage-back-btn')?.addEventListener('click', () => { clearSideEffects(); pendingOutcome = null; viewMode = 'hub'; render(); });
     container.querySelectorAll('[data-pulse-rate]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (!pendingPulse) return;
-        state.games[pendingPulse.gameId].enjoy = Number(btn.dataset.pulseRate);
+        if (!pendingOutcome) return;
+        state.games[pendingOutcome.gameId].enjoy = Number(btn.dataset.pulseRate);
         persist();
         showToast(`Saved flow rating: ${btn.dataset.pulseRate}/5`, 'good', 1600);
         render();
       });
     });
-    container.querySelector('#pulse-to-analytics-btn')?.addEventListener('click', () => {
-      pendingPulse = null;
-      viewMode = 'analytics';
-      render();
-    });
-    container.querySelector('#pulse-to-hub-btn')?.addEventListener('click', () => {
-      pendingPulse = null;
-      viewMode = 'hub';
-      render();
-    });
+    container.querySelector('#pulse-to-analytics-btn')?.addEventListener('click', () => { pendingOutcome = null; viewMode = 'analytics'; render(); });
+    container.querySelector('#pulse-to-hub-btn')?.addEventListener('click', () => { pendingOutcome = null; viewMode = 'hub'; render(); });
 
-    // Game 1: LexiLink
+    // LexiLink (open-ended)
     container.querySelectorAll('[data-lex-word]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const w = btn.dataset.lexWord;
@@ -1016,96 +1182,77 @@ export function mountSeekerView(container) {
         render();
       });
     });
-    container.querySelector('#lex-clear-btn')?.addEventListener('click', () => {
+    container.querySelectorAll('[data-lex-lens]').forEach((btn) => btn.addEventListener('click', () => { lex.lens = btn.dataset.lexLens; render(); }));
+    container.querySelector('#lex-clear-btn')?.addEventListener('click', () => { lex.selected = []; render(); });
+    container.querySelector('#lex-lock-btn')?.addEventListener('click', () => {
+      if (lex.selected.length !== 4) return;
+      lex.groups.push({ words: [...lex.selected], lens: lex.lens });
       lex.selected = [];
-      render();
-    });
-    container.querySelector('#lex-check-btn')?.addEventListener('click', () => {
-      const selSet = new Set(lex.selected);
-      const match = LEXILINK_DATA.groups.find((g) => !lex.solvedIds.includes(g.id) && g.words.every((w) => selSet.has(w)));
-      if (match) {
-        lex.solvedIds.push(match.id);
-        lex.selected = [];
-        showToast(`Matched: ${match.title}!`, 'good');
-        if (lex.solvedIds.length === LEXILINK_DATA.groups.length) {
-          lex.phase = 'scalpel';
-          lex.scalpelIdx = 0;
-          lex.cuts = new Set();
-        }
-      } else {
-        lex.mistakes++;
-        lex.selected = [];
-        showToast('Not quite a single group — try another combo.', 'warn');
+      showToast(`Group ${lex.groups.length} saved!`, 'good', 1200);
+      if (lex.groups.length >= 3) {
+        const ev = evaluateLexiLinkGroups(lex.groups);
+        finishDiscovery('lexilink', { groups: lex.groups }, ev, ev.style);
+        return;
       }
       render();
     });
-    container.querySelectorAll('[data-scalpel-i]').forEach((btn) => {
+
+    // StudioDesk (open-ended)
+    container.querySelectorAll('[data-desk-add]').forEach((btn) => {
+      btn.addEventListener('click', () => { if (desk.blocks.length < 8) { desk.blocks.push(btn.dataset.deskAdd); render(); } });
+    });
+    container.querySelectorAll('[data-desk-unslot]').forEach((btn) => {
+      btn.addEventListener('click', () => { desk.blocks.splice(Number(btn.dataset.deskUnslot), 1); render(); });
+    });
+    container.querySelector('#desk-clear-btn')?.addEventListener('click', () => { desk.blocks = []; render(); });
+    container.querySelector('#desk-save-btn')?.addEventListener('click', () => {
+      const ev = evaluateStudioWeek(desk.blocks);
+      finishDiscovery('studiodesk', { blocks: desk.blocks }, ev, 'Ideal workweek saved!');
+    });
+
+    // ProjectPitch (open-ended)
+    container.querySelectorAll('[data-pitch-seat]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.scalpelI);
-        if (lex.cuts.has(idx)) lex.cuts.delete(idx);
-        else lex.cuts.add(idx);
+        const rnd = PROJECTPITCH_ROUNDS[pitch.roundIdx];
+        const list = pitch.picks[rnd.id] || [];
+        const sid = btn.dataset.pitchSeat;
+        if (list.includes(sid)) pitch.picks[rnd.id] = list.filter((x) => x !== sid);
+        else if (list.length < 2) pitch.picks[rnd.id] = [...list, sid];
         render();
       });
     });
-    container.querySelector('#scalpel-next-btn')?.addEventListener('click', () => {
-      const sc = LEXILINK_DATA.scalpel[lex.scalpelIdx];
-      let hits = 0;
-      let falseCuts = 0;
-      lex.cuts.forEach((i) => {
-        if (sc.tokens[i]?.f) hits++;
-        else falseCuts++;
-      });
-      lex.fluffHits += Math.max(0, hits - falseCuts * 0.5);
-      if (lex.scalpelIdx + 1 < LEXILINK_DATA.scalpel.length) {
-        lex.scalpelIdx++;
-        lex.cuts = new Set();
-        render();
-      } else {
-        const connScore = Math.max(30, 65 - lex.mistakes * 8);
-        const scalpScore = Math.round((Math.min(6, lex.fluffHits) / 6) * 35);
-        finishGame('lexilink', connScore + scalpScore, { mistakes: lex.mistakes, fluffHits: lex.fluffHits }, `Solved all 3 groups & trimmed jargon!`);
+    container.querySelector('#pitch-next-btn')?.addEventListener('click', () => {
+      if (pitch.roundIdx + 1 < PROJECTPITCH_ROUNDS.length) { pitch.roundIdx++; render(); }
+      else {
+        const ev = evaluateProjectSeats(pitch.picks);
+        finishDiscovery('projectpitch', { picks: pitch.picks }, ev, 'Team seat profile captured!');
       }
     });
 
-    // Game 2: NumGrid
+    // SparkDeck (open-ended)
+    container.querySelectorAll('[data-spark-rate]').forEach((btn) => btn.addEventListener('click', () => handleSparkRate(btn.dataset.sparkRate)));
+
+    // NumGrid (mistakes logged)
     container.querySelectorAll('[data-num-tile]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.numTile);
-        if (num.exprTokens.length % 2 === 1) {
-          showToast('Pick an operator (+, −, ×, ÷) next.', 'warn', 1400);
-          return;
-        }
+        if (num.exprTokens.length % 2 === 1) { showToast('Pick an operator next.', 'warn', 1200); return; }
         num.usedTiles.add(idx);
         num.exprTokens.push({ label: btn.dataset.numVal, val: Number(btn.dataset.numVal), tileIdx: idx });
         render();
       });
     });
     container.querySelectorAll('[data-num-op]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (num.exprTokens.length % 2 === 0) return;
-        num.exprTokens.push({ label: btn.dataset.numOp, val: btn.dataset.numOp });
-        render();
-      });
+      btn.addEventListener('click', () => { if (num.exprTokens.length % 2 === 0) return; num.exprTokens.push({ label: btn.dataset.numOp, val: btn.dataset.numOp }); render(); });
     });
-    container.querySelector('#num-back-btn')?.addEventListener('click', () => {
-      const pop = num.exprTokens.pop();
-      if (pop && pop.tileIdx !== undefined) num.usedTiles.delete(pop.tileIdx);
-      render();
-    });
-    container.querySelector('#num-clear-btn')?.addEventListener('click', () => {
-      num.exprTokens = [];
-      num.usedTiles = new Set();
-      render();
-    });
+    container.querySelector('#num-back-btn')?.addEventListener('click', () => { const pop = num.exprTokens.pop(); if (pop?.tileIdx !== undefined) num.usedTiles.delete(pop.tileIdx); render(); });
+    container.querySelector('#num-clear-btn')?.addEventListener('click', () => { num.exprTokens = []; num.usedTiles = new Set(); render(); });
     const advanceTarget = (solved) => {
+      const t = NUMGRID_DATA.targets[num.targetIdx];
       if (solved) num.targetsSolved++;
-      if (num.targetIdx + 1 < NUMGRID_DATA.targets.length) {
-        num.targetIdx++;
-        num.exprTokens = [];
-        num.usedTiles = new Set();
-      } else {
-        num.phase = 'seq';
-      }
+      else num.mistakeLog.push({ stage: `Target ${t.target}`, detail: 'Skipped target equation' });
+      if (num.targetIdx + 1 < NUMGRID_DATA.targets.length) { num.targetIdx++; num.exprTokens = []; num.usedTiles = new Set(); }
+      else num.phase = 'seq';
       render();
     };
     container.querySelector('#num-lock-target-btn')?.addEventListener('click', () => advanceTarget(true));
@@ -1113,17 +1260,14 @@ export function mountSeekerView(container) {
     container.querySelectorAll('[data-seq-pick]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const sq = NUMGRID_DATA.sequences[num.seqIdx];
-        if (Number(btn.dataset.seqPick) === sq.answer) {
-          num.seqSolved++;
-          showToast('Exact match!', 'good', 1200);
-        } else {
-          showToast(`Pattern answer was ${sq.answer}`, 'warn', 1400);
+        const picked = Number(btn.dataset.seqPick);
+        if (picked === sq.answer) { num.seqSolved++; showToast('Exact match!', 'good', 1200); }
+        else {
+          num.mistakeLog.push({ stage: `Sequence ${num.seqIdx + 1}`, detail: `Picked ${picked} instead of ${sq.answer}` });
+          showToast(`Logged miss (answer: ${sq.answer})`, 'warn', 1400);
         }
         if (num.seqIdx + 1 < NUMGRID_DATA.sequences.length) num.seqIdx++;
-        else {
-          num.phase = 'est';
-          num.estVal = NUMGRID_DATA.estimates[0].defaultVal;
-        }
+        else { num.phase = 'est'; num.estVal = NUMGRID_DATA.estimates[0].defaultVal; }
         render();
       });
     });
@@ -1138,63 +1282,58 @@ export function mountSeekerView(container) {
       const errPct = Math.abs(num.estVal - es.answer) / Math.max(1, es.answer);
       const pts = errPct <= 0.08 ? 100 : errPct <= 0.22 ? 75 : errPct <= 0.4 ? 50 : 25;
       num.estScoreSum += pts;
-      if (num.estIdx + 1 < NUMGRID_DATA.estimates.length) {
-        num.estIdx++;
-        num.estVal = NUMGRID_DATA.estimates[num.estIdx].defaultVal;
-        render();
-      } else {
+      if (errPct > 0.08) {
+        num.mistakeLog.push({ stage: `Estimate ${num.estIdx + 1}`, detail: `Dialed ${es.unit}${num.estVal.toLocaleString()} vs ${es.unit}${es.answer.toLocaleString()} (${Math.round(errPct * 100)}% off)` });
+      }
+      if (num.estIdx + 1 < NUMGRID_DATA.estimates.length) { num.estIdx++; num.estVal = NUMGRID_DATA.estimates[num.estIdx].defaultVal; render(); }
+      else {
         const tPts = (num.targetsSolved / NUMGRID_DATA.targets.length) * 40;
         const sPts = (num.seqSolved / NUMGRID_DATA.sequences.length) * 35;
         const ePts = (num.estScoreSum / (NUMGRID_DATA.estimates.length * 100)) * 25;
-        finishGame('numgrid', tPts + sPts + ePts, { targetsSolved: num.targetsSolved, seqSolved: num.seqSolved }, `${num.targetsSolved}/2 targets · ${num.seqSolved}/3 sequences`);
+        finishPuzzle('numgrid', tPts + sPts + ePts, { targetsSolved: num.targetsSolved, seqSolved: num.seqSolved, mistakeLog: num.mistakeLog }, `${num.targetsSolved}/2 targets · ${num.seqSolved}/3 sequences`);
       }
     });
 
-    // Game 3: CircuitRoute
+    // CircuitRoute (mistakes logged)
     container.querySelectorAll('[data-circ-r]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const r = Number(btn.dataset.circR);
-        const c = Number(btn.dataset.circC);
-        const cell = circ.grid[r][c];
-        if (!cell.locked) {
-          cell.rot = (cell.rot + 90) % 360;
-          circ.moves++;
-          render();
-        }
+        const cell = circ.grid[Number(btn.dataset.circR)][Number(btn.dataset.circC)];
+        if (!cell.locked) { cell.rot = (cell.rot + 90) % 360; circ.moves++; render(); }
       });
     });
     container.querySelector('#circ-reset-btn')?.addEventListener('click', () => {
+      circ.mistakeLog.push({ stage: CIRCUIT_LEVELS[circ.levelIdx].name, detail: 'Reset level board' });
       circ.grid = deepClone(CIRCUIT_LEVELS[circ.levelIdx].grid);
       render();
     });
     container.querySelector('#circ-next-btn')?.addEventListener('click', () => {
       const tr = traceCircuit(circ.grid);
       if (tr.solved) circ.solvedLevels++;
+      else circ.mistakeLog.push({ stage: CIRCUIT_LEVELS[circ.levelIdx].name, detail: `Skipped unsolved (relays ${tr.relaysPowered}/${tr.relaysTotal})` });
       if (circ.levelIdx + 1 < CIRCUIT_LEVELS.length) {
         circ.levelIdx++;
         circ.grid = deepClone(CIRCUIT_LEVELS[circ.levelIdx].grid);
         render();
       } else {
         const score = circ.solvedLevels === 2 ? Math.max(78, 100 - Math.max(0, circ.moves - 14) * 2) : circ.solvedLevels === 1 ? 60 : 25;
-        finishGame('circuitroute', score, { solvedLevels: circ.solvedLevels, moves: circ.moves }, `Completed ${circ.solvedLevels}/2 live circuits`);
+        finishPuzzle('circuitroute', score, { solvedLevels: circ.solvedLevels, moves: circ.moves, mistakeLog: circ.mistakeLog }, `Completed ${circ.solvedLevels}/2 live circuits`);
       }
     });
 
-    // Game 4: SignalMatch
+    // SignalMatch (mistakes logged)
     container.querySelectorAll('[data-raven-opt]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const m = SIGNALMATCH_DATA.matrices[sig.matrixIdx];
         if (btn.dataset.ravenOpt === m.answer) sig.matrixCorrect++;
-        if (sig.matrixIdx + 1 < SIGNALMATCH_DATA.matrices.length) {
-          sig.matrixIdx++;
-          render();
-        } else {
-          sig.phase = 'memory';
-          startMemoryFlash();
-        }
+        else sig.mistakeLog.push({ stage: m.title, detail: `Picked option ${btn.dataset.ravenOpt.toUpperCase()} instead of ${m.answer.toUpperCase()}` });
+        if (sig.matrixIdx + 1 < SIGNALMATCH_DATA.matrices.length) { sig.matrixIdx++; render(); }
+        else { sig.phase = 'memory'; startMemoryFlash(); }
       });
     });
-    container.querySelector('#mem-reflashing-btn')?.addEventListener('click', () => startMemoryFlash());
+    container.querySelector('#mem-reflashing-btn')?.addEventListener('click', () => {
+      sig.mistakeLog.push({ stage: `Memory ${sig.memIdx + 1}`, detail: 'Replayed flash pattern' });
+      startMemoryFlash();
+    });
     container.querySelectorAll('[data-mem-cell]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.memCell);
@@ -1207,56 +1346,38 @@ export function mountSeekerView(container) {
       const mr = SIGNALMATCH_DATA.memoryRounds[sig.memIdx];
       const targetSet = new Set(mr.cells);
       const exact = mr.cells.every((i) => sig.memPicked.has(i));
-      if (exact) {
-        sig.memCorrectRounds++;
-        showToast('Exact memory recall!', 'good', 1200);
-      } else {
-        const hits = [...sig.memPicked].filter((i) => targetSet.has(i)).length;
+      const hits = [...sig.memPicked].filter((i) => targetSet.has(i)).length;
+      if (exact) { sig.memCorrectRounds++; showToast('Exact memory recall!', 'good', 1200); }
+      else {
+        sig.mistakeLog.push({ stage: `Memory Round ${sig.memIdx + 1}`, detail: `Matched ${hits}/${mr.cells.length} flashing tiles` });
         showToast(`${hits}/${mr.cells.length} tiles matched.`, 'warn', 1400);
       }
-      if (sig.memIdx + 1 < SIGNALMATCH_DATA.memoryRounds.length) {
-        sig.memIdx++;
-        startMemoryFlash();
-      } else {
+      if (sig.memIdx + 1 < SIGNALMATCH_DATA.memoryRounds.length) { sig.memIdx++; startMemoryFlash(); }
+      else {
         const mScore = (sig.matrixCorrect / SIGNALMATCH_DATA.matrices.length) * 55;
         const memScore = (sig.memCorrectRounds / SIGNALMATCH_DATA.memoryRounds.length) * 45;
-        finishGame('signalmatch', mScore + memScore, { matrices: sig.matrixCorrect, memory: sig.memCorrectRounds }, `${sig.matrixCorrect}/3 matrices · ${sig.memCorrectRounds}/3 memory grids`);
+        finishPuzzle('signalmatch', mScore + memScore, { matrices: sig.matrixCorrect, memory: sig.memCorrectRounds, mistakeLog: sig.mistakeLog }, `${sig.matrixCorrect}/3 matrices · ${sig.memCorrectRounds}/3 memory grids`);
       }
     });
 
-    // Game 5: CipherDesk
+    // CipherDesk
     container.querySelectorAll('[data-cip-key]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const k = btn.dataset.cipKey;
-        if (k === 'ENTER') submitCipherGuess();
+        if (k === 'ENTER') checkCipherGuess();
         else if (k === 'BACK') { cip.current = cip.current.slice(0, -1); render(); }
         else if (cip.current.length < 5) { cip.current += k; render(); }
       });
     });
 
-    // Game 6: TriageRush
+    // TriageRush
     container.querySelector('#rush-start-btn')?.addEventListener('click', () => startRushClock());
-    container.querySelectorAll('[data-rush-pick]').forEach((btn) => {
-      btn.addEventListener('click', () => handleRushPick(Number(btn.dataset.rushPick)));
-    });
+    container.querySelectorAll('[data-rush-pick]').forEach((btn) => btn.addEventListener('click', () => handleRushPick(Number(btn.dataset.rushPick))));
 
     // Analytics
-    container.querySelector('#analytics-back-hub-btn')?.addEventListener('click', () => {
-      viewMode = 'hub';
-      render();
-    });
-    container.querySelector('#analytics-sample-btn')?.addEventListener('click', () => {
-      state = deepClone(SAMPLE_SEEKER_ANSWERS);
-      persist();
-      render();
-      showToast('Loaded balanced sample analytics.', 'good');
-    });
-    container.querySelectorAll('[data-career-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeCareerTab = btn.dataset.careerTab;
-        render();
-      });
-    });
+    container.querySelector('#analytics-back-hub-btn')?.addEventListener('click', () => { viewMode = 'hub'; render(); });
+    container.querySelector('#analytics-sample-btn')?.addEventListener('click', () => { state = deepClone(SAMPLE_SEEKER_ANSWERS); persist(); render(); showToast('Loaded 9-game sample analytics.', 'good'); });
+    container.querySelectorAll('[data-career-tab]').forEach((btn) => btn.addEventListener('click', () => { activeCareerTab = btn.dataset.careerTab; render(); }));
     container.querySelector('#export-seeker-json-btn')?.addEventListener('click', () => {
       downloadJson('rolebench-seeker-arcade.json', { exportedAt: new Date().toISOString(), profile });
       showToast('Exported career discovery profile.', 'good');

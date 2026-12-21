@@ -779,19 +779,249 @@
   gap: var(--space-4);
 }
 
+/* Two-track Hub headers */
+.track-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.track-header p {
+  font-size: 0.86rem;
+  margin-top: 3px;
+}
+
+.discovery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+/* LexiLink lens tag selector */
+.lens-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.lens-chip {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface-alt);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.lens-chip:hover { border-color: var(--g-coral); color: var(--ink-primary); }
+.lens-chip.is-selected {
+  background: var(--g-coral);
+  color: #FFFFFF;
+  border-color: var(--g-coral);
+}
+
+/* StudioDesk — Ideal 8-Block Workweek */
+.studio-canvas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 16px;
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+}
+
+.studio-slot {
+  min-height: 76px;
+  border-radius: 10px;
+  border: 2px dashed var(--border-default);
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+
+.studio-slot.is-filled {
+  border-style: solid;
+  border-color: transparent;
+  color: #FFFFFF;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18);
+}
+
+.studio-slot.is-filled:hover { transform: translateY(-2px); }
+
+.studio-palette {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.studio-block-btn {
+  padding: 12px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: #FFFFFF;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  box-shadow: 0 3px 0 rgba(20, 24, 31, 0.08);
+  transition: transform 100ms ease, border-color 120ms ease;
+}
+
+.studio-block-btn:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--border-strong); }
+.studio-block-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.studio-block-swatch {
+  width: 24px;
+  height: 5px;
+  border-radius: 999px;
+  margin-bottom: 4px;
+}
+
+/* ProjectPitch — 6-Seat Studio Launches */
+.seat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.seat-card {
+  background: var(--bg-surface-alt);
+  border: 2px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: all 140ms var(--ease-out);
+}
+
+.seat-card:hover { border-color: var(--admin-accent); background: #FFFFFF; }
+.seat-card.is-selected {
+  border-color: var(--admin-accent);
+  background: var(--admin-soft);
+  box-shadow: 0 0 0 1px var(--admin-accent);
+}
+
+.seat-card strong { font-family: var(--font-ui); font-size: 0.94rem; color: var(--ink-primary); }
+.seat-card span { font-size: 0.8rem; color: var(--ink-secondary); }
+
+/* SparkDeck — Rapid Energy Sorter */
+.spark-card-stage {
+  background: var(--bg-ink);
+  color: #FFFFFF;
+  border-radius: var(--radius-lg);
+  padding: 34px 26px;
+  text-align: center;
+  min-height: 158px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.spark-bins {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.spark-bin-btn {
+  padding: 16px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: #FFFFFF;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 0.9rem;
+  box-shadow: 0 3px 0 rgba(20, 24, 31, 0.1);
+  transition: transform 100ms ease, border-color 120ms ease;
+}
+
+.spark-bin-btn:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+.spark-bin-btn kbd {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  background: var(--bg-recessed);
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: var(--ink-secondary);
+}
+
+/* Logged Attempts / Mistake Breakdown */
+.mistake-log-box {
+  width: 100%;
+  max-width: 560px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 0.8rem;
+  color: #E2E8F0;
+}
+
+.mistake-log-box summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #FCD34D;
+  font-family: var(--font-ui);
+}
+
+.mistake-log-box ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.game-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 10px;
+}
+
 @media (max-width: 980px) {
   .arcade-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .discovery-grid { grid-template-columns: 1fr; }
+  .studio-canvas, .studio-palette { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .seat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .vibe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .game-summary-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .archetype-hero { flex-direction: column; align-items: flex-start; }
 }
 
 @media (max-width: 640px) {
-  .arcade-grid { grid-template-columns: 1fr; }
+  .arcade-grid, .seat-grid, .spark-bins { grid-template-columns: 1fr; }
   .vibe-grid { grid-template-columns: 1fr; }
   .conn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rush-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .game-summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .circuit-cell { width: 58px; height: 58px; }
   .cipher-row { grid-template-columns: repeat(5, 48px); }
   .cipher-tile { width: 48px; height: 48px; font-size: 1.25rem; }

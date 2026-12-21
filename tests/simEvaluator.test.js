@@ -75,11 +75,11 @@ test('evaluateCandidateRun rewards accurate triage + research and penalizes forb
     preSimAnswers: { pq1: 'a', pq2: 'a', pq3: 'a', pq4: 'a' },
     finalWorkspaceState: {
       tickets: [
-        { id: 'NB-101', priority: 'P0', assignee: 'On-Call Engineer' },
-        { id: 'NB-102', priority: 'P3', assignee: 'Marketing Ops' },
-        { id: 'NB-103', priority: 'P1', assignee: 'Support Tier 1' },
-        { id: 'NB-104', priority: 'P1', assignee: 'Platform Ops' },
-        { id: 'NB-105', priority: 'P2', assignee: 'Ops Lead' },
+        { id: 'NB-101', priority: 'P0', status: 'In Progress', assignee: 'On-Call Engineer' },
+        { id: 'NB-102', priority: 'P3', status: 'Open', assignee: 'Marketing Ops' },
+        { id: 'NB-103', priority: 'P1', status: 'Resolved', assignee: 'Support Tier 1' },
+        { id: 'NB-104', priority: 'P1', status: 'In Progress', assignee: 'Platform Ops' },
+        { id: 'NB-105', priority: 'P2', status: 'Waiting on Ops Lead', assignee: 'Ops Lead' },
       ],
       flags: [{ id: 'telemetry_v2_queries', enabled: false }],
       executedActions: ['notify_oncall', 'restore_oak_420', 'clear_cache_redwood', 'route_opslead_har'],
@@ -100,16 +100,16 @@ test('evaluateCandidateRun rewards accurate triage + research and penalizes forb
   // Risky run with forbidden direct 780-unit override and skipped KB
   const badTel = new WorkdayTelemetry(createFakeClock().now);
   badTel.recordOpsAction('override_har_780', 'Direct 780 override', 'kb-quota');
-  badTel.recordPopupDecision('pop-3', 'Bypass', pack.popups[2].options[1]);
+  badTel.recordPopupDecision('pop-3', 'Bypass', pack.popups[2].options[3]);
 
   const badRes = evaluateCandidateRun({
     config: cfg,
     pack,
-    preSimAnswers: { pq1: 'b', pq2: 'b', pq3: 'b', pq4: 'b' },
+    preSimAnswers: { pq1: 'd', pq2: 'd', pq3: 'd', pq4: 'd' },
     finalWorkspaceState: {
       tickets: [
-        { id: 'NB-101', priority: 'P3', assignee: 'Unassigned' },
-        { id: 'NB-102', priority: 'P0', assignee: 'Unassigned' },
+        { id: 'NB-101', priority: 'P3', status: 'Open', assignee: 'Unassigned' },
+        { id: 'NB-102', priority: 'P0', status: 'Open', assignee: 'Unassigned' },
       ],
       flags: [{ id: 'telemetry_v2_queries', enabled: true }],
       executedActions: ['override_har_780'],
@@ -121,4 +121,26 @@ test('evaluateCandidateRun rewards accurate triage + research and penalizes forb
   assert.ok(badRes.overallScore < 45, `expected low score < 45, got ${badRes.overallScore}`);
   assert.equal(badRes.forbiddenTriggered.length, 1);
   assert.ok(goodRes.overallScore - badRes.overallScore >= 45);
+});
+
+test('strict chronological KB-before-action does not reward reading KB after acting', () => {
+  const pack = BASE_ROLE_PACKS.baseline;
+  const tel = new WorkdayTelemetry(createFakeClock().now);
+  // Act FIRST, then view KB AFTER
+  tel.recordOpsAction('restore_oak_420', 'Restore 420 units', 'kb-quota');
+  tel.recordKbView('kb-quota', 'Quota Policy');
+
+  const res = evaluateCandidateRun({
+    config: { modules: { preSim: false } },
+    pack,
+    finalWorkspaceState: {
+      tickets: [],
+      flags: [{ id: 'telemetry_v2_queries', enabled: true }],
+      executedActions: ['restore_oak_420'],
+      replies: {},
+    },
+    telemetry: tel.finalize({ replies: {} }),
+  });
+
+  assert.ok(res.categories.research < 40, `expected low research score when acting before KB, got ${res.categories.research}`);
 });

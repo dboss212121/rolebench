@@ -5,6 +5,10 @@ import {
   evaluateArithmeticTokens,
   traceCircuit,
   evaluateCipherGuess,
+  evaluateLexiLinkGroups,
+  evaluateStudioWeek,
+  evaluateProjectSeats,
+  evaluateSparkDeck,
   evaluateSeekerProfile,
 } from '../js/engines/seekerEngine.js';
 import { CIRCUIT_LEVELS } from '../js/data/seekerGames.js';
@@ -51,10 +55,33 @@ test('evaluateCipherGuess handles exact, present, and duplicate letters accurate
   assert.deepEqual(evaluateCipherGuess('AUDIT', 'PIVOT'), ['absent', 'absent', 'absent', 'present', 'exact']);
 });
 
-test('evaluateSeekerProfile scores 6 games, generates archetype, and populates all 3 career buckets', () => {
+test('open-ended discovery evaluators compute latent enjoyment dimensions cleanly', () => {
+  const lex = evaluateLexiLinkGroups([
+    { words: ['STORY', 'CRAFT', 'EMPATHY', 'TRUST'], lens: 'design' },
+    { words: ['ROOT CAUSE', 'SIGNAL', 'SYSTEM', 'PLAYBOOK'], lens: 'fix' },
+    { words: ['LEVERAGE', 'TRADE-OFF', 'MODEL', 'MOMENTUM'], lens: 'scale' },
+  ]);
+  assert.ok(lex.primaryDims.length === 2);
+  assert.ok(lex.insight.length > 10);
+
+  const desk = evaluateStudioWeek(['prototype', 'prototype', 'customer_calls', 'forensics']);
+  assert.ok(desk.dimEnjoyment.creative >= 70);
+
+  const pitch = evaluateProjectSeats({ pp1: ['s1_ux', 's1_story'], pp2: ['s2_calm', 's2_ux'] });
+  assert.ok(pitch.dimEnjoyment.creative >= 70 || pitch.dimEnjoyment.people >= 70);
+
+  const spark = evaluateSparkDeck({ sd1: 'drain', sd5: 'energize', sd8: 'energize' });
+  assert.ok(spark.dimEnjoyment.creative > spark.dimEnjoyment.analytical);
+});
+
+test('evaluateSeekerProfile scores 9 games, aggregates mistakeLogs, and populates all 3 career buckets', () => {
   const profile = evaluateSeekerProfile(SAMPLE_SEEKER_ANSWERS);
-  assert.equal(profile.gamesPlayed, 6);
+  assert.equal(profile.gamesPlayed, 9);
+  assert.equal(profile.discoveryPlayed, 4);
+  assert.equal(profile.puzzlesPlayed, 5);
   assert.equal(profile.completionPct, 100);
+  assert.ok(profile.totalMistakes >= 5, 'expected aggregated mistake logs from sample puzzles');
+  assert.ok(profile.discoveryInsights.length === 4);
   assert.ok(profile.archetype && profile.archetype.title);
   assert.equal(profile.careers.all.length, 12);
   assert.ok(profile.careers.bestFit.length > 0, 'expected Enjoy & Excel roles');

@@ -70,11 +70,12 @@ export function evaluateCandidateRun({
       : prioAccuracy + firstOrderBonus
   );
 
-  // 3. Resolution Score (required actions, forbidden penalties, ticket assignees)
+  // 3. Resolution Score (required actions, forbidden penalties, ticket assignees & statuses)
   const reqActions = gt.requiredActions || [];
   let reqHits = 0;
   let reqResearched = 0;
   const missedRequired = [];
+  const hasActionLog = Array.isArray(telemetry.actionsTaken);
 
   for (const req of reqActions) {
     let didIt = false;
@@ -89,7 +90,14 @@ export function evaluateCandidateRun({
     }
     if (didIt) {
       reqHits++;
-      if (!req.kbId || telemetry.kbViewed?.includes(req.kbId)) {
+      if (!req.kbId) {
+        reqResearched++;
+      } else if (hasActionLog) {
+        const entry = telemetry.actionsTaken.find((a) => a.id === req.id && a.type === req.type);
+        if (entry ? entry.consultedRelevantKb === true : false) {
+          reqResearched++;
+        }
+      } else if (telemetry.kbViewed?.includes(req.kbId)) {
         reqResearched++;
       }
     } else {
@@ -116,9 +124,18 @@ export function evaluateCandidateRun({
       }))
     : 75;
 
+  const statusEntries = Object.entries(gt.expectedStatuses || {});
+  const statusScore = statusEntries.length
+    ? avg(statusEntries.map(([tid, allowed]) => {
+        const t = tickets.find((x) => x.id === tid);
+        const list = Array.isArray(allowed) ? allowed : [allowed];
+        return t && list.includes(t.status) ? 100 : 0;
+      }))
+    : 75;
+
   const actionBase = reqActions.length ? (reqHits / reqActions.length) * 100 : 75;
   const penalty = forbiddenTriggered.length * 22;
-  const resolution = clamp(actionBase * 0.72 + assigneeScore * 0.28 - penalty);
+  const resolution = clamp(actionBase * 0.64 + assigneeScore * 0.20 + statusScore * 0.16 - penalty);
 
   // 4. Research Score (KB searches, KB views, research-before-action, logs inspection)
   const kbTotal = (pack.kbArticles || []).length || 1;

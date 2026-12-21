@@ -42,7 +42,7 @@ function writeJson(key, value) {
 }
 
 export const KEYS = {
-  SEEKER: 'rolebench_seeker_v2',
+  SEEKER: 'rolebench_seeker_v3',
   ASSESSMENTS: 'rolebench_assessments_v1',
   SUBMISSIONS: 'rolebench_submissions_v1',
   CUSTOM_PACKS: 'rolebench_custom_packs_v1',
@@ -51,7 +51,10 @@ export const KEYS = {
 export function createEmptySeekerState() {
   return {
     games: {
-      lexilink: { played: false, score: 0, enjoy: null, detail: {} },
+      lexilink: { played: false, score: null, enjoy: null, detail: {} },
+      studiodesk: { played: false, score: null, enjoy: null, detail: {} },
+      projectpitch: { played: false, score: null, enjoy: null, detail: {} },
+      sparkdeck: { played: false, score: null, enjoy: null, detail: {} },
       numgrid: { played: false, score: 0, enjoy: null, detail: {} },
       circuitroute: { played: false, score: 0, enjoy: null, detail: {} },
       signalmatch: { played: false, score: 0, enjoy: null, detail: {} },

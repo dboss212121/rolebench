@@ -1,28 +1,73 @@
 /**
- * 6 Playable Non-Quiz Cognitive Games for the Job Seeker Discovery Lab:
- *  1. lexilink     — Word Connections + Jargon Scalpel (Creative & People)
- *  2. numgrid      — Target Math + Sequences + Estimate Gauge (Analytical & Strategy)
- *  3. circuitroute — Pipe / Signal Conduit Rotation Puzzle (Execution, Investigation & Analytical)
- *  4. signalmatch  — Raven Visual SVG Matrices + Flash Memory Grid (Investigation & Analytical)
- *  5. cipherdesk   — 5-Letter Wordle-Style Strategy Deduction (Strategy, Investigation & Creative)
- *  6. triagerush   — Real-Time SLA Conveyor Arcade (Execution, People & Strategy)
+ * 9 Playable Games for the Job Seeker Discovery Lab:
+ *
+ * Track 1 — Enjoyment & Instinct Discovery (No Right Answers — 4 games):
+ *  1. lexilink     — Open-Ended Word Affinity Sorter (3 groups of 4 + lens tags)
+ *  2. studiodesk   — Ideal 8-Block Workweek Canvas
+ *  3. projectpitch — Pick Your 2 Favorite Seats Across 3 Studio Scenes
+ *  4. sparkdeck    — 12-Card Rapid Energy Bin Sorter (Energizes / Neutral / Drains)
+ *
+ * Track 2 — Aptitude & Logic Puzzles (Scored · Mistakes Logged — 5 games):
+ *  5. numgrid      — Target Math + Sequences + Estimate Gauge
+ *  6. circuitroute — Pipe / Signal Conduit Rotation Puzzle (2 levels)
+ *  7. signalmatch  — Raven Visual SVG Matrices + Flash Memory Grid
+ *  8. cipherdesk   — 5-Letter Wordle-Style Strategy Deduction
+ *  9. triagerush   — Real-Time SLA Conveyor Arcade (45s)
  */
 
 export const GAME_CATALOG = [
+  // ---- Track 1: Open-Ended Discovery (No Right Answers) ----
   {
     id: 'lexilink',
+    track: 'discovery',
     title: 'LexiLink',
-    category: 'WORD GAME',
-    duration: '~75s',
+    category: 'WORD AFFINITY',
+    duration: '~60s',
     color: '#D14E37',
     softBg: '#FDEEEB',
-    tagline: 'Group 12 tangled terms into 3 hidden categories, then slice corporate fluff down to plain English.',
-    dims: ['Creative', 'People'],
+    tagline: 'No wrong answers — group 12 work concepts into the 3 clusters that feel closest in your head and tag each lens.',
+    dims: ['Open-Ended', 'Enjoyment'],
   },
   {
+    id: 'studiodesk',
+    track: 'discovery',
+    title: 'StudioDesk',
+    category: 'IDEAL WEEK',
+    duration: '~60s',
+    color: '#0F5C47',
+    softBg: '#E4F2ED',
+    tagline: 'Drag or tap 8 activity blocks to build your dream workweek calendar and reveal your natural energy mix.',
+    dims: ['Open-Ended', 'Enjoyment'],
+  },
+  {
+    id: 'projectpitch',
+    track: 'discovery',
+    title: 'ProjectPitch',
+    category: 'TEAM SEATS',
+    duration: '~60s',
+    color: '#1849C6',
+    softBg: '#E8EFFD',
+    tagline: 'Step into 3 live studio launches and grab the 2 team seats you would genuinely want to own first.',
+    dims: ['Open-Ended', 'Enjoyment'],
+  },
+  {
+    id: 'sparkdeck',
+    track: 'discovery',
+    title: 'SparkDeck',
+    category: 'ENERGY SORTER',
+    duration: '~45s',
+    color: '#B96B08',
+    softBg: '#FCF3E6',
+    tagline: 'Sort 12 everyday work moments into Energizes Me, Neutral, or Drains Me with fast keys 1–3.',
+    dims: ['Open-Ended', 'Enjoyment'],
+  },
+
+  // ---- Track 2: Aptitude Puzzles (Scored · Mistakes Logged) ----
+  {
     id: 'numgrid',
+    track: 'puzzle',
     title: 'NumGrid',
-    category: 'NUMBER GAME',
+    category: 'NUMBER LOGIC',
     duration: '~90s',
     color: '#1D4ED8',
     softBg: '#EBF1FE',
@@ -31,6 +76,7 @@ export const GAME_CATALOG = [
   },
   {
     id: 'circuitroute',
+    track: 'puzzle',
     title: 'CircuitRoute',
     category: 'SPATIAL PUZZLE',
     duration: '~90s',
@@ -41,6 +87,7 @@ export const GAME_CATALOG = [
   },
   {
     id: 'signalmatch',
+    track: 'puzzle',
     title: 'SignalMatch',
     category: 'PATTERN & MEMORY',
     duration: '~80s',
@@ -51,6 +98,7 @@ export const GAME_CATALOG = [
   },
   {
     id: 'cipherdesk',
+    track: 'puzzle',
     title: 'CipherDesk',
     category: 'DEDUCTION',
     duration: '~90s',
@@ -61,6 +109,7 @@ export const GAME_CATALOG = [
   },
   {
     id: 'triagerush',
+    track: 'puzzle',
     title: 'TriageRush',
     category: 'SPEED ARCADE',
     duration: '45s',
@@ -98,70 +147,117 @@ export const WORK_VIBES = [
   },
 ];
 
+/**
+ * Game 1: Open-Ended LexiLink Word Affinity Sorter (NO right/wrong answers!)
+ * Each word carries latent dimension weights + a domain tag so the engine can
+ * analyze both WHAT affinities excite the player and HOW cross-domain they think.
+ */
 export const LEXILINK_DATA = {
-  groups: [
-    {
-      id: 'metrics',
-      title: 'Growth & Funnel Metrics',
-      color: '#0D6E5C',
-      words: ['CHURN', 'COHORT', 'FUNNEL', 'LIFT'],
-    },
-    {
-      id: 'negotiation',
-      title: 'Negotiation Levers',
-      color: '#1D4ED8',
-      words: ['LEVERAGE', 'TRADEOFF', 'DEADLINE', 'ESCROW'],
-    },
-    {
-      id: 'biases',
-      title: 'Cognitive Biases',
-      color: '#B96B08',
-      words: ['HALO', 'FRAMING', 'ANCHORING', 'HINDSIGHT'],
-    },
+  lensTags: [
+    { id: 'build', label: 'Build', dims: { creative: 18, execution: 16 } },
+    { id: 'analyze', label: 'Analyze', dims: { analytical: 20, investigation: 14 } },
+    { id: 'lead', label: 'Lead', dims: { people: 18, strategy: 18 } },
+    { id: 'fix', label: 'Fix', dims: { investigation: 20, execution: 14 } },
+    { id: 'design', label: 'Design', dims: { creative: 22, people: 10 } },
+    { id: 'scale', label: 'Scale', dims: { strategy: 20, analytical: 14 } },
+  ],
+  words: [
+    { word: 'SIGNAL', domain: 'data', dims: { analytical: 88, investigation: 78 } },
+    { word: 'MODEL', domain: 'data', dims: { analytical: 92, strategy: 68 } },
+    { word: 'ROOT CAUSE', domain: 'systems', dims: { investigation: 94, analytical: 65 } },
+    { word: 'SYSTEM', domain: 'systems', dims: { execution: 78, analytical: 74, investigation: 62 } },
+    { word: 'PLAYBOOK', domain: 'ops', dims: { execution: 92, people: 48 } },
+    { word: 'MOMENTUM', domain: 'ops', dims: { execution: 84, strategy: 66 } },
+    { word: 'STORY', domain: 'craft', dims: { creative: 94, people: 68 } },
+    { word: 'CRAFT', domain: 'craft', dims: { creative: 90, execution: 52 } },
+    { word: 'TRUST', domain: 'human', dims: { people: 94, investigation: 44 } },
+    { word: 'EMPATHY', domain: 'human', dims: { people: 96, creative: 56 } },
+    { word: 'LEVERAGE', domain: 'strategy', dims: { strategy: 94, analytical: 58 } },
+    { word: 'TRADE-OFF', domain: 'strategy', dims: { strategy: 92, execution: 58 } },
   ],
   boardOrder: [
-    'CHURN', 'HALO', 'DEADLINE', 'FUNNEL',
-    'FRAMING', 'LEVERAGE', 'COHORT', 'HINDSIGHT',
-    'ESCROW', 'LIFT', 'ANCHORING', 'TRADEOFF',
-  ],
-  scalpel: [
-    {
-      id: 'sc1',
-      prompt: 'Tap the 3 bloated fluff words to cut:',
-      tokens: [
-        { t: 'Please', f: false },
-        { t: 'synergistically', f: true },
-        { t: 'send', f: false },
-        { t: 'the', f: false },
-        { t: 'revised', f: false },
-        { t: 'deck', f: false },
-        { t: 'by', f: false },
-        { t: 'literally', f: true },
-        { t: 'Friday', f: false },
-        { t: 'noon', f: false },
-        { t: 'hopefully.', f: true },
-      ],
-    },
-    {
-      id: 'sc2',
-      prompt: 'Tap the 3 bloated fluff words to cut:',
-      tokens: [
-        { t: 'We', f: false },
-        { t: 'are', f: false },
-        { t: 'basically', f: true },
-        { t: 'rolling', f: false },
-        { t: 'back', f: false },
-        { t: 'the', f: false },
-        { t: 'flag', f: false },
-        { t: 'to', f: false },
-        { t: 'actually', f: true },
-        { t: 'restore', f: false },
-        { t: 'dashboards', f: false },
-        { t: 'holistically.', f: true },
-      ],
-    },
+    'SIGNAL', 'STORY', 'PLAYBOOK', 'TRUST',
+    'ROOT CAUSE', 'CRAFT', 'LEVERAGE', 'MODEL',
+    'EMPATHY', 'SYSTEM', 'TRADE-OFF', 'MOMENTUM',
   ],
 };
+
+/**
+ * Game 2: StudioDesk — Build Your Ideal 8-Block Workweek Canvas (No Right Answers)
+ */
+export const STUDIODESK_BLOCKS = [
+  { id: 'data_dive', label: 'Deep Data Dive', color: '#1D4ED8', sub: 'Models, cohorts, patterns', dims: { analytical: 94, investigation: 70 } },
+  { id: 'prototype', label: 'Design & Prototype', color: '#D14E37', sub: 'Sketches, flows, copy craft', dims: { creative: 94, people: 58 } },
+  { id: 'customer_calls', label: 'Stakeholder Calls', color: '#0F5C47', sub: 'Listening, trust, alignment', dims: { people: 94, creative: 50 } },
+  { id: 'ship_queue', label: 'Ship & Unblock Queue', color: '#243040', sub: 'Momentum, deadlines, SLAs', dims: { execution: 95, strategy: 55 } },
+  { id: 'forensics', label: 'Incident Forensics', color: '#4F46E5', sub: 'Logs, root causes, edge cases', dims: { investigation: 95, analytical: 68 } },
+  { id: 'roadmap', label: 'Roadmap & Bet Sizing', color: '#B96B08', sub: 'Trade-offs, strategy, leverage', dims: { strategy: 96, analytical: 60 } },
+  { id: 'playbooks', label: 'Write Playbooks', color: '#0D6E5C', sub: 'SOPs, docs, repeatable order', dims: { execution: 80, creative: 68, investigation: 54 } },
+  { id: 'coaching', label: 'Coaching & Alignment', color: '#9A3412', sub: 'Unsticking teams, clarity', dims: { people: 90, strategy: 68 } },
+];
+
+/**
+ * Game 3: ProjectPitch — Pick Your 2 Favorite Seats Across 3 Studio Launches (No Right Answers)
+ */
+export const PROJECTPITCH_ROUNDS = [
+  {
+    id: 'pp1',
+    title: 'Scene 1 · Launching a Brand-New Customer App',
+    prompt: 'Pick the 2 seats on this launch crew that pull you in immediately:',
+    seats: [
+      { id: 's1_ux', title: 'Flow Architect', desc: 'Sketch the onboarding experience and strip out friction.', dims: { creative: 92, people: 62 } },
+      { id: 's1_data', title: 'Metrics Lead', desc: 'Define activation funnels and experiment baselines.', dims: { analytical: 94, strategy: 60 } },
+      { id: 's1_ops', title: 'Launch Conductor', desc: 'Keep dependencies green and run launch-day checklist.', dims: { execution: 94, people: 55 } },
+      { id: 's1_risk', title: 'Edge-Case Hunter', desc: 'Break every workflow early before real customers do.', dims: { investigation: 94, execution: 58 } },
+      { id: 's1_story', title: 'Customer Voice', desc: 'Test messaging with beta users and run feedback calls.', dims: { people: 92, creative: 66 } },
+      { id: 's1_bet', title: 'Scope Strategist', desc: 'Decide what makes v1 and what waits for v2.', dims: { strategy: 94, execution: 56 } },
+    ],
+  },
+  {
+    id: 'pp2',
+    title: 'Scene 2 · Untangling a Chaotic Operational Bottleneck',
+    prompt: 'Pick the 2 hats you would reach for first:',
+    seats: [
+      { id: 's2_trace', title: 'Log Detective', desc: 'Follow error trails until the exact root cause clicks.', dims: { investigation: 95, analytical: 72 } },
+      { id: 's2_calm', title: 'Frontline Communicator', desc: 'Calm stressed partners with crisp, honest timelines.', dims: { people: 94, execution: 58 } },
+      { id: 's2_clean', title: 'Playbook Builder', desc: 'Rewrite the messy process into a 1-page runbook.', dims: { execution: 86, creative: 72 } },
+      { id: 's2_num', title: 'Capacity Modeler', desc: 'Map throughput vs. demand to spot the true constraint.', dims: { analytical: 92, strategy: 74 } },
+      { id: 's2_cut', title: 'Priority Referee', desc: 'Re-rank the whole queue so urgent noise stops winning.', dims: { strategy: 90, execution: 80 } },
+      { id: 's2_ux', title: 'Tool Simplifier', desc: 'Redesign the confusing internal form causing errors.', dims: { creative: 90, investigation: 56 } },
+    ],
+  },
+  {
+    id: 'pp3',
+    title: 'Scene 3 · Planning Next Year’s Big Bet',
+    prompt: 'Pick the 2 assignments you would actually look forward to on Monday:',
+    seats: [
+      { id: 's3_thesis', title: 'Strategy Memo Author', desc: 'Frame 3 competing options and defend the sharpest bet.', dims: { strategy: 95, creative: 62 } },
+      { id: 's3_sim', title: 'Forecast Simulator', desc: 'Stress-test scenarios across best, base, and risk cases.', dims: { analytical: 95, strategy: 72 } },
+      { id: 's3_audit', title: 'Assumptions Skeptic', desc: 'Pressure-test blind spots, dependencies, and policy limits.', dims: { investigation: 94, strategy: 64 } },
+      { id: 's3_rally', title: 'Alignment Facilitator', desc: 'Run the workshop that turns debate into shared buy-in.', dims: { people: 95, strategy: 60 } },
+      { id: 's3_proto', title: 'Concept Storyboarder', desc: 'Bring the future vision to life visually for the team.', dims: { creative: 95, people: 58 } },
+      { id: 's3_plan', title: 'Milestone Mapper', desc: 'Break the big vision into clean Q1–Q4 execution gates.', dims: { execution: 95, strategy: 64 } },
+    ],
+  },
+];
+
+/**
+ * Game 4: SparkDeck — 12 Rapid Energy Bin Cards (Drains / Neutral / Energizes)
+ */
+export const SPARKDECK_CARDS = [
+  { id: 'sd1', text: 'Finding the one tiny anomaly hiding in a 500-row table', dims: { analytical: 92, investigation: 82 } },
+  { id: 'sd2', text: 'Turning a dense 8-page policy into a crisp 3-bullet graphic', dims: { creative: 92, execution: 52 } },
+  { id: 'sd3', text: 'Helping a frustrated partner leave a call feeling genuinely heard', dims: { people: 95 } },
+  { id: 'sd4', text: 'Clearing a tangled 12-item backlog down to zero before 4 PM', dims: { execution: 94 } },
+  { id: 'sd5', text: 'Tracing a weird bug across system logs until you prove why', dims: { investigation: 96 } },
+  { id: 'sd6', text: 'Debating what to cut so a team bets on its highest-leverage move', dims: { strategy: 95 } },
+  { id: 'sd7', text: 'Building a fresh forecast model from scratch in a spreadsheet', dims: { analytical: 94, strategy: 62 } },
+  { id: 'sd8', text: 'Sketching three wildly different ways a screen could feel', dims: { creative: 95 } },
+  { id: 'sd9', text: 'Running a kickoff that gets three disagreeing teams aligned', dims: { people: 92, strategy: 62 } },
+  { id: 'sd10', text: 'Setting up checklists and handoffs so nothing ever slips', dims: { execution: 94, investigation: 54 } },
+  { id: 'sd11', text: 'Spotting a rule conflict or loophole before launch day', dims: { investigation: 92, execution: 64 } },
+  { id: 'sd12', text: 'Writing a 1-page pitch comparing build vs. buy vs. wait', dims: { strategy: 94, creative: 58 } },
+];
 
 export const NUMGRID_DATA = {
   targets: [
@@ -179,24 +275,9 @@ export const NUMGRID_DATA = {
     },
   ],
   sequences: [
-    {
-      id: 'sq1',
-      nums: [2, 6, 12, 20, 30],
-      answer: 42,
-      choices: [38, 40, 42, 46],
-    },
-    {
-      id: 'sq2',
-      nums: [3, 5, 9, 17, 33],
-      answer: 65,
-      choices: [49, 57, 63, 65],
-    },
-    {
-      id: 'sq3',
-      nums: [1, 3, 7, 15, 31],
-      answer: 63,
-      choices: [47, 55, 61, 63],
-    },
+    { id: 'sq1', nums: [2, 6, 12, 20, 30], answer: 42, choices: [38, 40, 42, 46] },
+    { id: 'sq2', nums: [3, 5, 9, 17, 33], answer: 65, choices: [49, 57, 63, 65] },
+    { id: 'sq3', nums: [1, 3, 7, 15, 31], answer: 63, choices: [47, 55, 61, 63] },
   ],
   estimates: [
     {
@@ -222,24 +303,6 @@ export const NUMGRID_DATA = {
   ],
 };
 
-/**
- * CircuitRoute puzzles.
- * Base ports at rot=0:
- *   source:   ['E']
- *   target:   ['W']
- *   straight: ['E','W']
- *   corner:   ['N','E']
- *   tee:      ['N','E','S']
- *   relay:    ['E','W'] (must be energized!)
- *   block:    []
- *
- * Level 1 (4x4) verified solution path:
- *  (0,0) source E -> (0,1) straight E/W -> (0,2) corner S/W (rot 180)
- *  -> (1,2) corner N/E (rot 0) -> (1,3) corner S/W (rot 180)
- *  -> (2,3) relay N/S (rot 90) -> (3,3) target N (rot 90)
- *
- * Wait: let's define solved rotations cleanly and scramble specific unlocked tiles!
- */
 export const CIRCUIT_LEVELS = [
   {
     id: 'lvl1',
@@ -249,36 +312,30 @@ export const CIRCUIT_LEVELS = [
     grid: [
       [
         { type: 'source', rot: 0, locked: true },
-        { type: 'straight', rot: 90 }, // solved: 0
-        { type: 'corner', rot: 90 },   // solved: 180 (S,W)
+        { type: 'straight', rot: 90 },
+        { type: 'corner', rot: 90 },
         { type: 'block', rot: 0, locked: true },
       ],
       [
         { type: 'block', rot: 0, locked: true },
         { type: 'block', rot: 0, locked: true },
-        { type: 'corner', rot: 270 },  // solved: 0 (N,E)
-        { type: 'corner', rot: 0 },    // solved: 180 (S,W)
+        { type: 'corner', rot: 270 },
+        { type: 'corner', rot: 0 },
       ],
       [
         { type: 'block', rot: 0, locked: true },
         { type: 'block', rot: 0, locked: true },
         { type: 'block', rot: 0, locked: true },
-        { type: 'relay', rot: 0 },     // solved: 90 (N,S)
+        { type: 'relay', rot: 0 },
       ],
       [
         { type: 'block', rot: 0, locked: true },
         { type: 'block', rot: 0, locked: true },
         { type: 'block', rot: 0, locked: true },
-        { type: 'target', rot: 90, locked: true }, // accepts from N
+        { type: 'target', rot: 90, locked: true },
       ],
     ],
-    solutionRots: {
-      '0,1': 0,
-      '0,2': 180,
-      '1,2': 0,
-      '1,3': 180,
-      '2,3': 90,
-    },
+    solutionRots: { '0,1': 0, '0,2': 180, '1,2': 0, '1,3': 180, '2,3': 90 },
   },
   {
     id: 'lvl2',
@@ -288,41 +345,34 @@ export const CIRCUIT_LEVELS = [
     grid: [
       [
         { type: 'source', rot: 0, locked: true },
-        { type: 'straight', rot: 90 }, // solved: 0 (E,W)
-        { type: 'corner', rot: 270 },  // solved: 180 (S,W)
+        { type: 'straight', rot: 90 },
+        { type: 'corner', rot: 270 },
         { type: 'block', rot: 0, locked: true },
         { type: 'block', rot: 0, locked: true },
       ],
       [
         { type: 'block', rot: 0, locked: true },
         { type: 'block', rot: 0, locked: true },
-        { type: 'relay', rot: 0 },     // solved: 90 (N,S)
+        { type: 'relay', rot: 0 },
         { type: 'block', rot: 0, locked: true },
         { type: 'block', rot: 0, locked: true },
       ],
       [
         { type: 'block', rot: 0, locked: true },
         { type: 'block', rot: 0, locked: true },
-        { type: 'corner', rot: 180 },  // solved: 0 (N,E)
-        { type: 'straight', rot: 90 }, // solved: 0 (E,W)
-        { type: 'corner', rot: 90 },   // solved: 180 (S,W)
+        { type: 'corner', rot: 180 },
+        { type: 'straight', rot: 90 },
+        { type: 'corner', rot: 90 },
       ],
       [
         { type: 'block', rot: 0, locked: true },
         { type: 'block', rot: 0, locked: true },
         { type: 'block', rot: 0, locked: true },
         { type: 'block', rot: 0, locked: true },
-        { type: 'target', rot: 90, locked: true }, // accepts from N
+        { type: 'target', rot: 90, locked: true },
       ],
     ],
-    solutionRots: {
-      '0,1': 0,
-      '0,2': 180,
-      '1,2': 90,
-      '2,2': 0,
-      '2,3': 0,
-      '2,4': 180,
-    },
+    solutionRots: { '0,1': 0, '0,2': 180, '1,2': 90, '2,2': 0, '2,3': 0, '2,4': 180 },
   },
 ];
 
@@ -331,7 +381,6 @@ export const SIGNALMATCH_DATA = {
     {
       id: 'm1',
       title: 'Matrix 1 · Dot Progression',
-      // 3x3 cells: each cell renders { shape, count, color, rot }
       cells: [
         { shape: 'dot', count: 1, color: '#0D6E5C' },
         { shape: 'dot', count: 2, color: '#0D6E5C' },

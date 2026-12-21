@@ -1,9 +1,13 @@
 /**
- * Job Seeker Game Hub Solvers & Career Discovery Scoring Engine
- * Exports pure, unit-testable game evaluators:
+ * Job Seeker Game Hub Solvers, Open-Ended Discovery Evaluators & Career Engine
+ * Exports pure, unit-testable functions:
  *  - evaluateArithmeticTokens(tokens) — safe parser (no eval)
  *  - traceCircuit(grid) — graph BFS power flow solver
  *  - evaluateCipherGuess(guess, target) — duplicate-safe Wordle evaluator
+ *  - evaluateLexiLinkGroups(groups) — open-ended word-affinity evaluator
+ *  - evaluateStudioWeek(selectedIds) — ideal 8-block workweek evaluator
+ *  - evaluateProjectSeats(picksByRound) — team seat affinity evaluator
+ *  - evaluateSparkDeck(ratingsByCardId) — energy bin sorter evaluator
  *  - classifyQuadrant(enjoyment, aptitude)
  *  - evaluateSeekerProfile(state)
  */
@@ -13,7 +17,13 @@ import {
   CAREER_PROFILES,
   WORK_ARCHETYPES,
 } from '../data/seekerData.js';
-import { WORK_VIBES } from '../data/seekerGames.js';
+import {
+  WORK_VIBES,
+  LEXILINK_DATA,
+  STUDIODESK_BLOCKS,
+  PROJECTPITCH_ROUNDS,
+  SPARKDECK_CARDS,
+} from '../data/seekerGames.js';
 
 function avg(arr, fallback = 50) {
   if (!arr || !arr.length) return fallback;
@@ -22,6 +32,16 @@ function avg(arr, fallback = 50) {
 
 function clamp(n, min = 0, max = 100) {
   return Math.max(min, Math.min(max, Math.round(n)));
+}
+
+function topDimsFromScores(scoreMap, count = 2) {
+  return Object.entries(scoreMap)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, count)
+    .map(([id, score]) => {
+      const meta = DIMENSIONS.find((d) => d.id === id);
+      return { id, label: meta?.shortLabel || id, score };
+    });
 }
 
 export function classifyQuadrant(enjoyment, aptitude) {
@@ -35,7 +55,6 @@ export function classifyQuadrant(enjoyment, aptitude) {
 
 /**
  * Safe deterministic arithmetic evaluator with standard operator precedence.
- * Accepts tokens like [8, '×', 25, '+', 4] or ['8', '*', '25', '+', '4'].
  */
 export function evaluateArithmeticTokens(tokens = []) {
   if (!Array.isArray(tokens) || tokens.length === 0 || tokens.length % 2 === 0) {
@@ -58,7 +77,6 @@ export function evaluateArithmeticTokens(tokens = []) {
     return null;
   }
 
-  // First pass: * and /
   const addSub = [normalized[0]];
   for (let i = 1; i < normalized.length; i += 2) {
     const op = normalized[i];
@@ -72,7 +90,6 @@ export function evaluateArithmeticTokens(tokens = []) {
     }
   }
 
-  // Second pass: + and -
   let result = addSub[0];
   for (let i = 1; i < addSub.length; i += 2) {
     const op = addSub[i];
@@ -82,9 +99,6 @@ export function evaluateArithmeticTokens(tokens = []) {
   return Number.isFinite(result) ? Number(result.toFixed(4)) : null;
 }
 
-/**
- * Pure port-rotation helpers for CircuitRoute pipe puzzle.
- */
 const BASE_PORTS = {
   source: ['E'],
   target: ['W'],
@@ -161,26 +175,16 @@ export function traceCircuit(grid = []) {
   return { powered, solved, relaysPowered, relaysTotal: relays.length, targetPowered };
 }
 
-/**
- * Duplicate-safe 5-letter Wordle-style guess evaluator.
- * Returns array of 'exact' | 'present' | 'absent'.
- */
 export function evaluateCipherGuess(guess = '', target = '') {
   const g = String(guess).toUpperCase().split('');
   const t = String(target).toUpperCase().split('');
   const status = new Array(t.length).fill('absent');
   const remaining = {};
 
-  // Pass 1: exact matches
   for (let i = 0; i < t.length; i++) {
-    if (g[i] === t[i]) {
-      status[i] = 'exact';
-    } else {
-      remaining[t[i]] = (remaining[t[i]] || 0) + 1;
-    }
+    if (g[i] === t[i]) status[i] = 'exact';
+    else remaining[t[i]] = (remaining[t[i]] || 0) + 1;
   }
-
-  // Pass 2: present (misplaced) matches respecting letter counts
   for (let i = 0; i < t.length; i++) {
     if (status[i] === 'exact') continue;
     const ch = g[i];
@@ -192,14 +196,178 @@ export function evaluateCipherGuess(guess = '', target = '') {
   return status;
 }
 
-const GAME_DIM_MAP = {
-  lexilink: { creative: 1.0, people: 0.7 },
+/* ---------------- OPEN-ENDED DISCOVERY EVALUATORS (NO RIGHT ANSWERS) ---------------- */
+
+/**
+ * Evaluate LexiLink user-defined word groups.
+ * Salience weight: Group 1 (formed first) = 1.35x, Group 2 = 1.0x, Group 3 = 0.72x.
+ * Also detects cross-domain bridging vs domain-structured clustering style.
+ */
+export function evaluateLexiLinkGroups(groups = []) {
+  const totals = {};
+  for (const d of DIMENSIONS) totals[d.id] = 0;
+  const wordMap = Object.fromEntries(LEXILINK_DATA.words.map((w) => [w.word, w]));
+  const lensMap = Object.fromEntries(LEXILINK_DATA.lensTags.map((l) => [l.id, l]));
+  const salience = [1.35, 1.0, 0.72];
+
+  let totalDomainVariety = 0;
+  let validGroups = 0;
+
+  groups.forEach((grp, idx) => {
+    if (!grp || !Array.isArray(grp.words) || !grp.words.length) return;
+    validGroups++;
+    const mult = salience[idx] ?? 0.7;
+    const domains = new Set();
+    for (const wName of grp.words) {
+      const meta = wordMap[wName];
+      if (!meta) continue;
+      domains.add(meta.domain);
+      for (const [dimId, wt] of Object.entries(meta.dims)) {
+        totals[dimId] += wt * mult;
+      }
+    }
+    const lens = lensMap[grp.lens];
+    if (lens) {
+      for (const [dimId, boost] of Object.entries(lens.dims)) {
+        totals[dimId] += boost * 2.2 * mult;
+      }
+    }
+    totalDomainVariety += domains.size;
+  });
+
+  const maxVal = Math.max(1, ...Object.values(totals));
+  const minVal = Math.min(...Object.values(totals));
+  const dimEnjoyment = {};
+  for (const d of DIMENSIONS) {
+    // Spread naturally between 28 and 96 so relative instinct shines through
+    const norm = maxVal > minVal ? (totals[d.id] - minVal) / (maxVal - minVal) : 0.5;
+    dimEnjoyment[d.id] = clamp(28 + norm * 68);
+  }
+
+  const avgVariety = validGroups ? totalDomainVariety / validGroups : 2;
+  const style = avgVariety >= 3.0 ? 'Cross-Domain Synthesizer' : avgVariety <= 2.2 ? 'Structured Specialist' : 'Balanced Connector';
+  const primaryDims = topDimsFromScores(dimEnjoyment, 2);
+
+  return {
+    dimEnjoyment,
+    primaryDims,
+    style,
+    insight: `${style} — your first-instinct groupings gravitate strongly toward ${primaryDims.map((p) => p.label).join(' & ')}.`,
+  };
+}
+
+/**
+ * Evaluate StudioDesk ideal 8-block workweek selection.
+ */
+export function evaluateStudioWeek(selectedBlockIds = []) {
+  const counts = {};
+  for (const d of DIMENSIONS) counts[d.id] = 0;
+  const blockMap = Object.fromEntries(STUDIODESK_BLOCKS.map((b) => [b.id, b]));
+
+  const ids = Array.isArray(selectedBlockIds) ? selectedBlockIds : [];
+  for (const bid of ids) {
+    const blk = blockMap[bid];
+    if (!blk) continue;
+    for (const [dimId, wt] of Object.entries(blk.dims)) {
+      counts[dimId] += wt;
+    }
+  }
+
+  const maxVal = Math.max(1, ...Object.values(counts));
+  const dimEnjoyment = {};
+  for (const d of DIMENSIONS) {
+    const ratio = ids.length ? counts[d.id] / maxVal : 0.5;
+    dimEnjoyment[d.id] = clamp(22 + ratio * 74);
+  }
+
+  const primaryDims = topDimsFromScores(dimEnjoyment, 2);
+  return {
+    dimEnjoyment,
+    primaryDims,
+    insight: `Your ideal calendar leans heavily into ${primaryDims.map((p) => p.label).join(' & ')}.`,
+  };
+}
+
+/**
+ * Evaluate ProjectPitch preferred team seats across the 3 studio launches.
+ */
+export function evaluateProjectSeats(picksByRound = {}) {
+  const totals = {};
+  for (const d of DIMENSIONS) totals[d.id] = 0;
+  const seatMap = {};
+  for (const rnd of PROJECTPITCH_ROUNDS) {
+    for (const seat of rnd.seats) seatMap[seat.id] = seat;
+  }
+
+  let totalPicks = 0;
+  for (const list of Object.values(picksByRound || {})) {
+    if (!Array.isArray(list)) continue;
+    for (const sid of list) {
+      const seat = seatMap[sid];
+      if (!seat) continue;
+      totalPicks++;
+      for (const [dimId, wt] of Object.entries(seat.dims)) {
+        totals[dimId] += wt;
+      }
+    }
+  }
+
+  const maxVal = Math.max(1, ...Object.values(totals));
+  const dimEnjoyment = {};
+  for (const d of DIMENSIONS) {
+    const ratio = totalPicks ? totals[d.id] / maxVal : 0.5;
+    dimEnjoyment[d.id] = clamp(24 + ratio * 72);
+  }
+
+  const primaryDims = topDimsFromScores(dimEnjoyment, 2);
+  return {
+    dimEnjoyment,
+    primaryDims,
+    insight: `On live project teams, you instinctively grab ${primaryDims.map((p) => p.label).join(' & ')} ownership.`,
+  };
+}
+
+/**
+ * Evaluate SparkDeck rapid energy sorter (energize=96, neutral=52, drain=14).
+ */
+export function evaluateSparkDeck(ratingsByCardId = {}) {
+  const buckets = {};
+  for (const d of DIMENSIONS) buckets[d.id] = [];
+  const scoreFor = { energize: 96, neutral: 52, drain: 14 };
+
+  for (const card of SPARKDECK_CARDS) {
+    const rating = ratingsByCardId?.[card.id];
+    const val = scoreFor[rating];
+    if (val === undefined) continue;
+    for (const [dimId, wt] of Object.entries(card.dims)) {
+      if (wt >= 0.5 || wt >= 50) {
+        buckets[dimId].push(val);
+      }
+    }
+  }
+
+  const dimEnjoyment = {};
+  for (const d of DIMENSIONS) {
+    dimEnjoyment[d.id] = buckets[d.id].length ? clamp(avg(buckets[d.id], 50)) : 50;
+  }
+
+  const primaryDims = topDimsFromScores(dimEnjoyment, 2);
+  return {
+    dimEnjoyment,
+    primaryDims,
+    insight: `Energy peaks around ${primaryDims.map((p) => p.label).join(' & ')} tasks.`,
+  };
+}
+
+const PUZZLE_DIM_MAP = {
   numgrid: { analytical: 1.0, strategy: 0.7 },
   circuitroute: { execution: 0.9, investigation: 0.85, analytical: 0.5 },
   signalmatch: { investigation: 1.0, analytical: 0.8 },
   cipherdesk: { strategy: 0.85, investigation: 0.75, creative: 0.6 },
   triagerush: { execution: 1.0, people: 0.8, strategy: 0.6 },
 };
+
+const DISCOVERY_IDS = ['lexilink', 'studiodesk', 'projectpitch', 'sparkdeck'];
 
 function selectArchetype(dimMap) {
   let best = WORK_ARCHETYPES[0];
@@ -230,31 +398,69 @@ export function evaluateSeekerProfile(state = {}) {
     aptBuckets[d.id] = [];
   }
 
-  let gamesPlayed = 0;
-  const gameSummaries = [];
+  let discoveryPlayed = 0;
+  let puzzlesPlayed = 0;
+  const discoveryInsights = [];
+  const mistakeLogs = [];
+  let totalMistakes = 0;
 
-  for (const [gameId, dimWeights] of Object.entries(GAME_DIM_MAP)) {
-    const g = games[gameId];
-    if (!g || !g.played) {
-      gameSummaries.push({ id: gameId, played: false, score: 0, enjoy: null });
-      continue;
+  // Track 1: Open-ended discovery games feed directly into enjoyment
+  const addEnjoyMap = (map, weight = 1) => {
+    for (const [dimId, val] of Object.entries(map || {})) {
+      if (!enjoyBuckets[dimId]) continue;
+      const reps = weight >= 1.2 ? 2 : 1;
+      for (let i = 0; i < reps; i++) enjoyBuckets[dimId].push(val);
     }
-    gamesPlayed++;
+  };
+
+  if (games.lexilink?.played) {
+    discoveryPlayed++;
+    const res = evaluateLexiLinkGroups(games.lexilink.detail?.groups || []);
+    addEnjoyMap(res.dimEnjoyment, 1.1);
+    discoveryInsights.push({ gameId: 'lexilink', title: 'LexiLink', insight: res.insight });
+  }
+  if (games.studiodesk?.played) {
+    discoveryPlayed++;
+    const res = evaluateStudioWeek(games.studiodesk.detail?.blocks || []);
+    addEnjoyMap(res.dimEnjoyment, 1.2);
+    discoveryInsights.push({ gameId: 'studiodesk', title: 'StudioDesk', insight: res.insight });
+  }
+  if (games.projectpitch?.played) {
+    discoveryPlayed++;
+    const res = evaluateProjectSeats(games.projectpitch.detail?.picks || {});
+    addEnjoyMap(res.dimEnjoyment, 1.2);
+    discoveryInsights.push({ gameId: 'projectpitch', title: 'ProjectPitch', insight: res.insight });
+  }
+  if (games.sparkdeck?.played) {
+    discoveryPlayed++;
+    const res = evaluateSparkDeck(games.sparkdeck.detail?.ratings || {});
+    addEnjoyMap(res.dimEnjoyment, 1.3);
+    discoveryInsights.push({ gameId: 'sparkdeck', title: 'SparkDeck', insight: res.insight });
+  }
+
+  // Track 2: Aptitude puzzles feed objective scores into aptitude + optional flow pulse into enjoyment
+  for (const [gameId, dimWeights] of Object.entries(PUZZLE_DIM_MAP)) {
+    const g = games[gameId];
+    if (!g || !g.played) continue;
+    puzzlesPlayed++;
     const scoreVal = clamp(Number(g.score || 0));
     const enjoyVal = g.enjoy ? clamp(((Number(g.enjoy) - 1) / 4) * 100) : null;
-    gameSummaries.push({ id: gameId, played: true, score: scoreVal, enjoy: g.enjoy });
 
     for (const [dimId, w] of Object.entries(dimWeights)) {
       if (w >= 0.55) {
         aptBuckets[dimId].push(scoreVal);
-        if (enjoyVal !== null) {
-          enjoyBuckets[dimId].push(enjoyVal);
-        }
+        if (enjoyVal !== null) enjoyBuckets[dimId].push(enjoyVal);
       }
+    }
+
+    const log = Array.isArray(g.detail?.mistakeLog) ? g.detail.mistakeLog : [];
+    if (log.length) {
+      totalMistakes += log.length;
+      mistakeLogs.push({ gameId, count: log.length, entries: log });
     }
   }
 
-  // Fold quick Work Vibe toggles into enjoyment signal
+  // Quick Work Vibe toggles refine enjoyment
   let vibesDone = 0;
   for (const v of WORK_VIBES) {
     const pick = vibes[v.id];
@@ -313,13 +519,9 @@ export function evaluateSeekerProfile(state = {}) {
     const overallFit = clamp(enjoyFit * 0.52 + aptFit * 0.48);
 
     let bucket = 'other';
-    if (enjoyFit >= 62 && aptFit >= 62) {
-      bucket = 'bestFit';
-    } else if (enjoyFit >= 62 && aptFit < 62) {
-      bucket = 'developInto';
-    } else if (aptFit >= 62 && enjoyFit < 62) {
-      bucket = 'capableButDraining';
-    }
+    if (enjoyFit >= 62 && aptFit >= 62) bucket = 'bestFit';
+    else if (enjoyFit >= 62 && aptFit < 62) bucket = 'developInto';
+    else if (aptFit >= 62 && enjoyFit < 62) bucket = 'capableButDraining';
 
     return {
       ...career,
@@ -345,17 +547,24 @@ export function evaluateSeekerProfile(state = {}) {
     bestFit.push(...careerMatches.slice(0, 3));
   }
 
-  const totalUnits = 6 + WORK_VIBES.length;
+  const gamesPlayed = discoveryPlayed + puzzlesPlayed;
+  const totalUnits = DISCOVERY_IDS.length + Object.keys(PUZZLE_DIM_MAP).length + WORK_VIBES.length;
   const completionPct = clamp(((gamesPlayed + vibesDone) / totalUnits) * 100);
 
   return {
     completionPct,
     gamesPlayed,
-    gamesTotal: 6,
+    gamesTotal: 9,
+    discoveryPlayed,
+    discoveryTotal: DISCOVERY_IDS.length,
+    puzzlesPlayed,
+    puzzlesTotal: Object.keys(PUZZLE_DIM_MAP).length,
     vibesDone,
     vibesTotal: WORK_VIBES.length,
     archetype,
-    gameSummaries,
+    discoveryInsights,
+    mistakeLogs,
+    totalMistakes,
     dimensions: dimensionResults,
     quadrants: {
       thrive: dimensionResults.filter((d) => d.quadrant === 'thrive'),

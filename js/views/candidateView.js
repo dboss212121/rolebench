@@ -505,9 +505,10 @@ export function mountCandidateView(container, queryParams = {}) {
                   </div>
                   <div class="row-wrap">
                     ${(a.allowedActions || []).map((act) => {
-                      const done = ws.executedActions.includes(act.id);
-                      const cls = act.style === 'danger' ? 'btn-danger' : act.style === 'secondary' ? 'btn-dark-ghost' : 'btn-primary';
-                      return `<button type="button" class="btn btn-sm ${done ? 'btn-dark-ghost' : cls}" data-ops-act="${esc(act.id)}" data-ops-label="${esc(act.label)}" ${done ? 'disabled' : ''}>${done ? '✓ ' : ''}${esc(act.label)}</button>`;
+                      const isProbe = Boolean(act.probeFlagOff);
+                      const done = !isProbe && ws.executedActions.includes(act.id);
+                      const cls = 'btn-dark-ghost';
+                      return `<button type="button" class="btn btn-sm ${cls}" data-ops-acct="${esc(a.id)}" data-ops-act="${esc(act.id)}" data-ops-label="${esc(act.label)}" ${done ? 'disabled' : ''}>${done ? '✓ ' : ''}${esc(act.label)}</button>`;
                     }).join('')}
                   </div>
                 </article>
@@ -988,16 +989,67 @@ export function mountCandidateView(container, queryParams = {}) {
         render();
       });
     });
+    const appendLog = (level, service, msg) => {
+      const ts = getSimClock().replace(' AM', '');
+      ws.logs.unshift({ ts, level, service, msg });
+    };
+
+    const applyEffect = (eff, fallbackAccountId = null) => {
+      if (!eff) return;
+      const acctId = eff.accountId || fallbackAccountId;
+      if (acctId) {
+        const acct = ws.accounts.find((a) => a.id === acctId);
+        if (acct) {
+          if (eff.nextStatus) acct.status = eff.nextStatus;
+          if (eff.nextBalance) acct.balanceDue = eff.nextBalance;
+        }
+      }
+      if (eff.logMsg) {
+        appendLog(eff.logLevel || 'INFO', eff.logService || 'ops', eff.logMsg);
+      }
+    };
+
     container.querySelectorAll('[data-ops-act]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const aid = btn.dataset.opsAct;
+        const acctId = btn.dataset.opsAcct;
         const lbl = btn.dataset.opsLabel;
+        const acct = ws.accounts.find((a) => a.id === acctId);
+        const act = acct?.allowedActions?.find((x) => x.id === aid) || null;
+
+        // Repeatable diagnostic probe checking live flag state
+        if (act?.probeFlagOff) {
+          const blockingFlag = ws.flags.find((f) => f.id === act.probeFlagOff);
+          const ok = Boolean(blockingFlag && blockingFlag.enabled === false);
+          appendLog(ok ? 'INFO' : 'ERROR', 'dash-api', ok ? (act.probeOkMsg || 'HTTP 200 OK') : (act.probeFailMsg || 'HTTP 500 ERROR'));
+          ws.auditTrail.push(`${formatDuration(telemetry.elapsedMs())} · PROBE · ${lbl} → ${ok ? '200 OK' : '500 ERR'}`);
+          telemetry.recordClick(`ops_probe:${aid}`, 'ops');
+          telemetry.recordBackendInspect('logs');
+          showToast(ok ? 'Probe: HTTP 200 OK' : 'Probe: HTTP 500 (check flags & logs)', ok ? 'good' : 'warn');
+          render();
+          return;
+        }
+
+        // Prerequisite-guarded action blocked until specified flag is turned OFF
+        if (act?.requiresFlagOff) {
+          const blockingFlag = ws.flags.find((f) => f.id === act.requiresFlagOff);
+          if (blockingFlag && blockingFlag.enabled === true) {
+            appendLog('WARN', 'ops-gate', act.blockedMsg || `Blocked: ${act.requiresFlagOff} is still ON`);
+            ws.auditTrail.push(`${formatDuration(telemetry.elapsedMs())} · BLOCKED · ${lbl} (${act.requiresFlagOff} ON)`);
+            telemetry.recordClick(`ops_blocked:${aid}`, 'ops');
+            showToast(`Blocked: ${act.requiresFlagOff} is still ON`, 'warn');
+            render();
+            return;
+          }
+        }
+
         if (!ws.executedActions.includes(aid)) {
           ws.executedActions.push(aid);
+          applyEffect(act?.effect, acctId);
           ws.auditTrail.push(`${formatDuration(telemetry.elapsedMs())} · ACTION · ${lbl}`);
           telemetry.recordClick(`ops_act:${aid}`, 'ops');
           telemetry.recordOpsAction(aid, lbl, findRelevantKb(aid));
-          showToast(`Executed: ${lbl}`, 'good');
+          showToast(`Logged action: ${lbl}`, 'good');
           render();
         }
       });
@@ -1008,6 +1060,7 @@ export function mountCandidateView(container, queryParams = {}) {
         const flag = ws.flags.find((f) => f.id === fid);
         if (!flag) return;
         flag.enabled = !flag.enabled;
+        applyEffect(flag.enabled ? flag.onEnableEffect : flag.onDisableEffect);
         ws.auditTrail.push(`${formatDuration(telemetry.elapsedMs())} · FLAG · ${fid} → ${flag.enabled ? 'ON' : 'OFF'}`);
         telemetry.recordClick(`flag:${fid}`, 'ops');
         telemetry.recordFlagToggle(fid, flag.enabled, findRelevantKb(fid));

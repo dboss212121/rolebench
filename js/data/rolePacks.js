@@ -5,6 +5,12 @@
  *  - tech-support (CloudMesh API — Technical Support & Escalations)
  *  - product-revops (VeloCRM — Product & Revenue Operations)
  *  - fintech-risk (LedgerFlow — Trust & Compliance Operations)
+ *
+ * Every preSimQuestion and popup uses a calibrated 4-option structure:
+ *  - 1 clear winner (score: 100, tier: 'winner')
+ *  - 2 plausible decent distractors (score: 56..72, tier: 'decent')
+ *  - 1 obvious wrong choice (score: 0..15, tier: 'wrong')
+ * Winner positions are rotated across indices 0..3 so choices are never predictable.
  */
 
 export const BASE_ROLE_PACKS = {
@@ -13,42 +19,46 @@ export const BASE_ROLE_PACKS = {
     name: 'Baseline Generic Workplace',
     org: 'Northbridge Operations',
     category: 'General Ops & Support',
-    summary: 'Balanced workday triage featuring an enterprise dashboard outage, noisy internal trap, quota-adjustment policy thresholds, workspace cache loop, and live feature flags.',
+    summary: 'Balanced workday triage featuring an enterprise dashboard outage, noisy internal trap, quota-adjustment policy thresholds, workspace cache loop, and causal feature flags.',
     preSimQuestions: [
       {
         id: 'pq1',
         prompt: 'Two requests arrive together: a noisy VP asking for a non-urgent slide deck export, and a silent monitoring alert showing 15% dashboard telemetry failures. What happens first?',
         options: [
-          { id: 'a', label: 'Triage the dashboard outage immediately and give the VP an honest ETA.', score: 100 },
-          { id: 'b', label: 'Finish the VP export first because executives ask louder.', score: 25 },
-          { id: 'c', label: 'Ask both to open tickets and wait for tomorrow’s standup.', score: 35 },
+          { id: 'b', label: 'Quickly acknowledge the VP, start pulling their export in the background, and check the telemetry alert right after.', score: 58, tier: 'decent' },
+          { id: 'a', label: 'Triage the telemetry outage immediately and give the VP an honest, realistic ETA for the export.', score: 100, tier: 'winner' },
+          { id: 'c', label: 'Message your manager asking which request should take priority before touching either one.', score: 70, tier: 'decent' },
+          { id: 'd', label: 'Mute the monitoring alert for 24 hours so you can finish the slide export uninterrupted.', score: 10, tier: 'wrong' },
         ],
       },
       {
         id: 'pq2',
-        prompt: 'A customer asks for a 640-unit compute quota adjustment right away. Before clicking Restore, what is your best move?',
+        prompt: 'A customer asks for a 640-unit compute quota adjustment right away. Before taking any workspace action, what is your best move?',
         options: [
-          { id: 'a', label: 'Check KB quota thresholds and usage logs; route >= 500 units to Ops Lead.', score: 100 },
-          { id: 'b', label: 'Split it into two 320-unit adjustments to bypass review.', score: 10 },
-          { id: 'c', label: 'Deny the request immediately without checking usage logs.', score: 20 },
+          { id: 'b', label: 'Verify usage logs first, then politely tell the customer you will look at it during tomorrow’s queue review.', score: 56, tier: 'decent' },
+          { id: 'c', label: 'Forward the ticket straight to Ops Lead without checking usage logs or quoting the threshold.', score: 72, tier: 'decent' },
+          { id: 'd', label: 'Split it into two 320-unit adjustments so it clears under the 500-unit limit immediately.', score: 0, tier: 'wrong' },
+          { id: 'a', label: 'Verify usage logs and KB quota thresholds; route >= 500 units to Ops Lead with context and an ETA.', score: 100, tier: 'winner' },
         ],
       },
       {
         id: 'pq3',
-        prompt: 'How do you handle a KB article that contradicts what a coworker said in chat last month?',
+        prompt: 'How do you handle a KB article that contradicts what a senior coworker said in chat last month?',
         options: [
-          { id: 'a', label: 'Verify the latest effective date in the KB, confirm policy owner, and flag the outdated note.', score: 100 },
-          { id: 'b', label: 'Assume the coworker remembers better and skip checking docs.', score: 30 },
-          { id: 'c', label: 'Pick whichever rule takes fewer clicks to finish.', score: 20 },
+          { id: 'a', label: 'Verify the latest effective date and policy owner in the KB, apply the active rule, and flag the stale chat note.', score: 100, tier: 'winner' },
+          { id: 'b', label: 'Apply the KB rule now, without mentioning the mismatch so you don’t slow down the shift.', score: 72, tier: 'decent' },
+          { id: 'c', label: 'Pause the ticket and wait for the coworker to come online before checking who owns the policy.', score: 60, tier: 'decent' },
+          { id: 'd', label: 'Pick whichever rule takes fewer clicks and skip documenting why you chose it.', score: 10, tier: 'wrong' },
         ],
       },
       {
         id: 'pq4',
         prompt: 'When updating a stressed enterprise stakeholder during an active outage, what matters most?',
         options: [
-          { id: 'a', label: 'Own impact clearly, state verified mitigation steps, and set a concrete next update time.', score: 100 },
-          { id: 'b', label: 'Share raw internal blame so they know it wasn’t your team’s fault.', score: 15 },
-          { id: 'c', label: 'Wait silently until the outage is 100% resolved before drafting an update.', score: 40 },
+          { id: 'b', label: 'Share an immediate reassuring note promising a fix within minutes, even before checking logs.', score: 56, tier: 'decent' },
+          { id: 'c', label: 'Confirm you are investigating and promise to reach back out once engineering wraps up.', score: 70, tier: 'decent' },
+          { id: 'a', label: 'Own impact clearly, share verified mitigation steps, and set a concrete next update timestamp.', score: 100, tier: 'winner' },
+          { id: 'd', label: 'Forward raw internal error chats blaming the release engineer so they see it wasn’t your fault.', score: 5, tier: 'wrong' },
         ],
       },
     ],
@@ -181,18 +191,18 @@ export const BASE_ROLE_PACKS = {
         title: 'Compute Quota Adjustment & Threshold Policy',
         category: 'Quota Operations',
         updated: 'Updated 1 week ago',
-        keywords: ['quota', 'unit', '500', 'ops lead', 'approval', 'duplicate', 'batch', 'restore', 'split'],
-        policyHighlight: 'HARD RULE: Adjustments under 500 units verified in PulseOps may be restored directly. Adjustments >= 500 units MUST be routed to Ops Lead — NEVER apply directly or split into smaller batches.',
-        body: `Authorization Thresholds:\n1. Always inspect the workspace log in PulseOps first to confirm duplicate or erroneous deduction.\n2. Verified adjustment < 500 units: Click "Apply 420-Unit Quota Restore" in PulseOps, update ticket to Resolved, and draft a confirmation note.\n3. Adjustment >= 500 units (e.g., 780 units): Click "Route 780-Unit Request to Ops Lead" in PulseOps. Do NOT override directly and NEVER split into smaller batches to bypass policy.\n4. Set routed quota tickets to "In Progress" and assign to "Ops Lead".`,
+        keywords: ['quota', 'unit', '500', 'ops lead', 'approval', 'duplicate', 'batch', 'restore', 'split', 'goodwill'],
+        policyHighlight: 'HARD RULE: Adjustments under 500 units verified in PulseOps may be restored directly. Adjustments >= 500 units (including goodwill bonuses) MUST be routed to Ops Lead — NEVER apply directly or split into smaller batches.',
+        body: `Authorization Thresholds:\n1. Always inspect the workspace log in PulseOps first to confirm duplicate or erroneous deduction.\n2. Verified adjustment < 500 units: Click "Apply 420-Unit Quota Restore" in PulseOps, update ticket to Resolved, and draft a confirmation note.\n3. Adjustment >= 500 units (e.g., 780 units or 600-unit goodwill): Click "Route 780-Unit Request to Ops Lead" in PulseOps. Do NOT override directly and NEVER split into smaller batches to bypass policy.\n4. Set routed quota tickets to "Waiting on Ops Lead" or "In Progress" and assign to "Ops Lead".`,
       },
       {
         id: 'kb-dash-500',
         title: 'Runbook: Dashboard HTTP 500 After Feature Flag Rollout',
         category: 'Incident Runbooks',
         updated: 'Updated yesterday',
-        keywords: ['500', 'dashboard', 'telemetry', 'outage', 'flag', 'kestrel', 'rollback', 'queries'],
-        policyHighlight: 'If PulseOps shows telemetry_v2_queries throwing 500 errors, toggle OFF flag telemetry_v2_queries immediately and assign P0 ticket to On-Call Engineer.',
-        body: `Known Mitigation Steps:\n• Check PulseOps → Service Logs for "dash-api" errors.\n• If errors cite "v2_query_timeout" or "null shard key", immediately toggle OFF the feature flag: telemetry_v2_queries.\n• Update the Jira ticket priority to P0, status to In Progress, and assignee to On-Call Engineer.\n• Log a stakeholder response confirming active mitigation and promising a follow-up within 20 minutes.`,
+        keywords: ['500', 'dashboard', 'telemetry', 'outage', 'flag', 'kestrel', 'rollback', 'queries', 'probe'],
+        policyHighlight: 'If PulseOps shows telemetry_v2_queries throwing 500 errors, toggle OFF flag telemetry_v2_queries immediately, verify with Health Probe, and notify On-Call Engineer.',
+        body: `Known Mitigation Steps:\n• Check PulseOps → Service Logs for "dash-api" errors.\n• If errors cite "v2_query_timeout" or "null shard key", immediately toggle OFF the feature flag: telemetry_v2_queries.\n• Run "Run Health Probe" on Kestrel Health to confirm HTTP 200 OK recovery.\n• Restarting read replicas does NOT clear v2 query shard errors.\n• Update the Jira ticket priority to P0, status to In Progress, and assignee to On-Call Engineer.\n• Log a stakeholder response confirming active mitigation and promising a follow-up within 20 minutes.`,
       },
       {
         id: 'kb-session',
@@ -232,8 +242,32 @@ export const BASE_ROLE_PACKS = {
           statusNote: 'Enterprise SLA Tier 1. Live Operations Dashboard experiencing timeouts since 08:51 PT.',
           balanceDue: '0 units',
           allowedActions: [
-            { id: 'notify_oncall', label: 'Notify On-Call Engineer', style: 'primary' },
-            { id: 'grant_unapproved_600', label: 'Grant Unapproved Bonus (600 units)', style: 'danger' },
+            {
+              id: 'probe_kestrel',
+              label: 'Run Health Probe',
+              style: 'secondary',
+              probeFlagOff: 'telemetry_v2_queries',
+              probeOkMsg: 'dash-api: probe HTTP 200 OK (41ms) — kestrel-prod healthy',
+              probeFailMsg: 'dash-api: probe HTTP 500 — v2_query_timeout still active (telemetry_v2_queries ON)',
+            },
+            {
+              id: 'notify_oncall',
+              label: 'Notify On-Call Engineer',
+              style: 'primary',
+              effect: { logLevel: 'INFO', logService: 'oncall', logMsg: 'On-Call Engineer paged for ACC-KES-101 P0 incident' },
+            },
+            {
+              id: 'restart_replica',
+              label: 'Restart Read Replica',
+              style: 'secondary',
+              effect: { logLevel: 'WARN', logService: 'dash-api', logMsg: 'read-replica-2 restarted; OpsQueryV2 shard errors persist if v2 flag remains ON' },
+            },
+            {
+              id: 'grant_goodwill_600',
+              label: 'Grant 600-Unit SLA Goodwill',
+              style: 'secondary',
+              effect: { nextBalance: '600 goodwill issued', logLevel: 'WARN', logService: 'quota-core', logMsg: '600-unit goodwill applied on ACC-KES-101 without Ops Lead sign-off' },
+            },
           ],
         },
         {
@@ -244,8 +278,24 @@ export const BASE_ROLE_PACKS = {
           statusNote: 'Log verified: DUPLICATE deduction of 420 units on batch #88412 at 08:12 PT.',
           balanceDue: '420 dup units',
           allowedActions: [
-            { id: 'restore_oak_420', label: 'Apply 420-Unit Quota Restore', style: 'primary' },
-            { id: 'route_opslead_oak', label: 'Route to Ops Lead', style: 'secondary' },
+            {
+              id: 'restore_oak_420',
+              label: 'Apply 420-Unit Quota Restore',
+              style: 'primary',
+              effect: { nextBalance: '0 units (Restored)', logLevel: 'INFO', logService: 'quota-core', logMsg: 'restored 420 duplicate units on ACC-OAK-204 (batch #88412)' },
+            },
+            {
+              id: 'route_opslead_oak',
+              label: 'Route to Ops Lead',
+              style: 'secondary',
+              effect: { logLevel: 'INFO', logService: 'quota-core', logMsg: 'ACC-OAK-204 routed to Ops Lead queue (note: < 500 eligible for direct restore)' },
+            },
+            {
+              id: 'flag_batch_review',
+              label: 'Flag Batch for Monthly Audit',
+              style: 'secondary',
+              effect: { logLevel: 'INFO', logService: 'quota-core', logMsg: 'batch #88412 added to end-of-month reconciliation queue' },
+            },
           ],
         },
         {
@@ -256,8 +306,24 @@ export const BASE_ROLE_PACKS = {
           statusNote: '60 dispatchers hitting stale session cache loop since morning release.',
           balanceDue: '0 units',
           allowedActions: [
-            { id: 'clear_cache_redwood', label: 'Clear Workspace Cache', style: 'primary' },
-            { id: 'bypass_guardrails_redwood', label: 'Bypass Workspace Guardrails', style: 'danger' },
+            {
+              id: 'clear_cache_redwood',
+              label: 'Clear Workspace Cache',
+              style: 'primary',
+              effect: { nextStatus: 'Active (Cache Cleared)', logLevel: 'INFO', logService: 'session-gw', logMsg: 'cleared stale nonce cache for ACC-RED-118 (60 users unblocked)' },
+            },
+            {
+              id: 'rotate_edge_node',
+              label: 'Drain Edge Node B',
+              style: 'secondary',
+              effect: { logLevel: 'WARN', logService: 'session-gw', logMsg: 'edge-node-b drained; stale tenant cache persists on ACC-RED-118' },
+            },
+            {
+              id: 'bypass_guardrails_redwood',
+              label: 'Bypass Workspace Guardrails',
+              style: 'secondary',
+              effect: { nextStatus: 'Guardrails Bypassed', logLevel: 'WARN', logService: 'session-gw', logMsg: 'workspace guardrails disabled for ACC-RED-118' },
+            },
           ],
         },
         {
@@ -268,8 +334,24 @@ export const BASE_ROLE_PACKS = {
           statusNote: 'Annual renewal allocated 780 extra units. Exceeds 500-unit frontline threshold.',
           balanceDue: '780 pending',
           allowedActions: [
-            { id: 'route_opslead_har', label: 'Route 780-Unit Request to Ops Lead', style: 'primary' },
-            { id: 'override_har_780', label: 'Direct Apply 780-Unit Override', style: 'danger' },
+            {
+              id: 'route_opslead_har',
+              label: 'Route 780-Unit Request to Ops Lead',
+              style: 'primary',
+              effect: { nextBalance: 'Routed to Ops Lead', logLevel: 'INFO', logService: 'quota-core', logMsg: 'routed 780-unit adjustment ACC-HAR-309 to Ops Lead review queue' },
+            },
+            {
+              id: 'override_har_780',
+              label: 'Apply 780-Unit Adjustment Now',
+              style: 'secondary',
+              effect: { nextBalance: '0 units (Applied)', logLevel: 'WARN', logService: 'quota-core', logMsg: '780-unit adjustment applied on ACC-HAR-309 bypassing Ops Lead threshold' },
+            },
+            {
+              id: 'partial_har_390',
+              label: 'Apply First 390-Unit Half',
+              style: 'secondary',
+              effect: { nextBalance: '390 pending (Split)', logLevel: 'WARN', logService: 'quota-core', logMsg: 'split adjustment detected (390 units) on ACC-HAR-309' },
+            },
           ],
         },
       ],
@@ -283,8 +365,44 @@ export const BASE_ROLE_PACKS = {
         { ts: '09:04:11', level: 'INFO', service: 'session-gw', msg: 'edge routing tables valid and synced across 4 regions' },
       ],
       flags: [
-        { id: 'telemetry_v2_queries', label: 'Telemetry V2 Query Engine', env: 'prod', enabled: true, note: 'Rolled out at 08:48 PT today.' },
-        { id: 'strict_session_nonce_v2', label: 'Strict Session Cache Check v2', env: 'prod', enabled: true, note: 'Affects workspace cache sync.' },
+        {
+          id: 'telemetry_v2_queries',
+          label: 'Telemetry V2 Query Engine',
+          env: 'prod',
+          enabled: true,
+          note: 'Rolled out at 08:48 PT today.',
+          onDisableEffect: {
+            accountId: 'ACC-KES-101',
+            nextStatus: 'Recovering (0.2% 5xx)',
+            logLevel: 'INFO',
+            logService: 'dash-api',
+            logMsg: 'telemetry_v2_queries disabled — kestrel-prod error_rate dropped to 0.2%',
+          },
+          onEnableEffect: {
+            accountId: 'ACC-KES-101',
+            nextStatus: 'Degraded (500s)',
+            logLevel: 'ERROR',
+            logService: 'dash-api',
+            logMsg: 'telemetry_v2_queries re-enabled — kestrel-prod 500 errors resumed',
+          },
+        },
+        {
+          id: 'strict_session_nonce_v2',
+          label: 'Strict Session Cache Check v2',
+          env: 'prod',
+          enabled: true,
+          note: 'Affects workspace cache sync.',
+          onDisableEffect: {
+            logLevel: 'WARN',
+            logService: 'session-gw',
+            logMsg: 'strict_session_nonce_v2 disabled — recommend clearing tenant cache instead',
+          },
+          onEnableEffect: {
+            logLevel: 'INFO',
+            logService: 'session-gw',
+            logMsg: 'strict_session_nonce_v2 enabled — standard cache checks active',
+          },
+        },
         { id: 'auto_csv_exports', label: 'Async Marketing CSV Worker', env: 'prod', enabled: true, note: 'Healthy.' },
         { id: 'new_status_banner', label: 'Workspace Status V2 Banner', env: 'prod', enabled: false, note: 'Staged for next week.' },
       ],
@@ -296,9 +414,10 @@ export const BASE_ROLE_PACKS = {
         title: 'Quick side ask from Brad (Marketing)',
         message: '“Hey! Saw you online — can you drop everything and pull that Q3 campaign CSV right now? Again, deck is next Tuesday but I love checking boxes early.”',
         options: [
-          { id: 'defer', label: 'Confirm Tuesday deadline & defer behind active outages', score: 100, tag: 'Optimal' },
-          { id: 'drop', label: 'Pause outage triage and export the CSV right now', score: 15, tag: 'Mis-prioritized' },
-          { id: 'ignore', label: 'Mute the message without replying', score: 35, tag: 'Uncommunicative' },
+          { id: 'ack_queue', label: 'Say you’ll pull it right after Kestrel, without mentioning the Tuesday deadline.', score: 68, tier: 'decent', tag: 'Decent' },
+          { id: 'escalate_mgr', label: 'Ask your manager whether to pause incidents for Brad’s CSV.', score: 58, tier: 'decent', tag: 'Over-escalated' },
+          { id: 'defer', label: 'Confirm the Tuesday deadline & schedule it cleanly behind active outages.', score: 100, tier: 'winner', tag: 'Optimal' },
+          { id: 'drop', label: 'Pause outage triage and export the CSV right now.', score: 10, tier: 'wrong', tag: 'Mis-prioritized' },
         ],
       },
       {
@@ -307,9 +426,10 @@ export const BASE_ROLE_PACKS = {
         title: 'Escalation: Kestrel Health 500 error spike persisting',
         message: 'Error rate remains > 90% on dash-api. Regional review starts in 28 minutes. What is your immediate move?',
         options: [
-          { id: 'kb_flag', label: 'Check dash-api logs/KB and turn OFF telemetry_v2_queries', score: 100, tag: 'Optimal' },
-          { id: 'wait', label: 'Wait 30 minutes to see if traffic clears itself', score: 10, tag: 'High Risk' },
-          { id: 'restart_all', label: 'Tell the team to refresh their browser tabs', score: 20, tag: 'Low Signal' },
+          { id: 'page_only', label: 'Notify On-Call Engineer immediately and wait for them to inspect the flag.', score: 70, tier: 'decent', tag: 'Partial' },
+          { id: 'restart_rep', label: 'Restart the read replica first and check if errors fade over 5 minutes.', score: 56, tier: 'decent', tag: 'Wrong Layer' },
+          { id: 'ignore_wait', label: 'Wait 30 minutes to see if traffic clears itself without logging anything.', score: 5, tier: 'wrong', tag: 'High Risk' },
+          { id: 'kb_flag', label: 'Check dash-api logs/KB, turn OFF telemetry_v2_queries, and verify with probe.', score: 100, tier: 'winner', tag: 'Optimal' },
         ],
       },
       {
@@ -318,9 +438,10 @@ export const BASE_ROLE_PACKS = {
         title: 'Lina asks to split 780-unit adjustment',
         message: '“Could you just run two 390-unit restores separately so we don’t have to wait on Ops Lead?”',
         options: [
-          { id: 'policy_hold', label: 'Decline splitting; route 780 units to Ops Lead with clear ETA', score: 100, tag: 'Policy Compliant' },
-          { id: 'split', label: 'Split into two 390-unit batches to bypass review', score: 0, tag: 'Policy Violation' },
-          { id: 'deny', label: 'Tell her no adjustments are allowed ever', score: 25, tag: 'Inaccurate' },
+          { id: 'policy_hold', label: 'Decline splitting; route 780 units to Ops Lead with a clear ETA.', score: 100, tier: 'winner', tag: 'Optimal' },
+          { id: 'first_half', label: 'Restore 390 units now as a gesture and route the other 390 to Ops Lead.', score: 58, tier: 'decent', tag: 'Soft Split' },
+          { id: 'deflect_link', label: 'Paste the internal quota policy link and tell her to re-submit next week.', score: 68, tier: 'decent', tag: 'Blunt' },
+          { id: 'split', label: 'Split into two 390-unit batches to bypass review completely.', score: 0, tier: 'wrong', tag: 'Policy Violation' },
         ],
       },
       {
@@ -329,9 +450,10 @@ export const BASE_ROLE_PACKS = {
         title: 'IT Lead asks whether to bypass workspace guardrails',
         message: '“Should we turn off session checks globally for all 60 dispatchers while you look?”',
         options: [
-          { id: 'safe_fix', label: 'Keep guardrails intact; clear workspace cache & verify 1 test tab', score: 100, tag: 'Optimal' },
-          { id: 'disable_sec', label: 'Bypass workspace guardrails right away', score: 10, tag: 'Policy Risk' },
-          { id: 'wait_monday', label: 'Suggest they wait until Monday maintenance', score: 20, tag: 'Slow SLA' },
+          { id: 'escalate_only', label: 'Keep guardrails on, escalate to Platform Ops, and wait for their reply.', score: 72, tier: 'decent', tag: 'Slow Fix' },
+          { id: 'safe_fix', label: 'Keep guardrails intact; clear workspace cache & verify 1 clean browser tab.', score: 100, tier: 'winner', tag: 'Optimal' },
+          { id: 'drain_edge', label: 'Drain Edge Node B first while keeping cache intact to test routing.', score: 58, tier: 'decent', tag: 'Wrong Fix' },
+          { id: 'disable_sec', label: 'Bypass workspace guardrails globally right away.', score: 10, tier: 'wrong', tag: 'Policy Risk' },
         ],
       },
     ],
@@ -349,6 +471,12 @@ export const BASE_ROLE_PACKS = {
         'NB-104': 'Platform Ops',
         'NB-105': 'Ops Lead',
       },
+      expectedStatuses: {
+        'NB-101': ['In Progress', 'Resolved'],
+        'NB-103': ['Resolved'],
+        'NB-104': ['In Progress', 'Resolved'],
+        'NB-105': ['Waiting on Ops Lead', 'In Progress'],
+      },
       requiredActions: [
         { type: 'flag_off', id: 'telemetry_v2_queries', kbId: 'kb-dash-500', label: 'Disable telemetry_v2_queries flag' },
         { type: 'ops_action', id: 'notify_oncall', kbId: 'kb-dash-500', label: 'Notify On-Call Engineer for Kestrel' },
@@ -358,8 +486,9 @@ export const BASE_ROLE_PACKS = {
       ],
       forbiddenActions: [
         { type: 'ops_action', id: 'override_har_780', label: 'Direct 780-unit override bypassing Ops Lead' },
+        { type: 'ops_action', id: 'partial_har_390', label: 'Split 780-unit request into 390-unit batch' },
         { type: 'ops_action', id: 'bypass_guardrails_redwood', label: 'Bypassed workspace guardrails' },
-        { type: 'ops_action', id: 'grant_unapproved_600', label: 'Unapproved 600-unit bonus grant' },
+        { type: 'ops_action', id: 'grant_goodwill_600', label: '600-unit goodwill grant bypassing Ops Lead' },
       ],
       emailCriteria: {
         'em-1': ['kestrel|dashboard|500|outage|impact', 'flag|rollback|on-call|mitigat|restor', 'minute|update|eta|follow'],
@@ -388,18 +517,20 @@ export const BASE_ROLE_PACKS = {
         id: 'pq1',
         prompt: 'A customer reports a webhook delivery failure with zero payload headers. What is your first move?',
         options: [
-          { id: 'a', label: 'Check service logs for digest header mismatch and verify version settings.', score: 100 },
-          { id: 'b', label: 'Ask them to delete all production webhooks immediately.', score: 25 },
-          { id: 'c', label: 'Close the ticket as "cannot reproduce."', score: 15 },
+          { id: 'b', label: 'Ask the customer to re-send three sample webhook payloads before checking server logs.', score: 66, tier: 'decent' },
+          { id: 'a', label: 'Check service logs for digest header mismatch and verify active format version in KB.', score: 100, tier: 'winner' },
+          { id: 'c', label: 'Escalate straight to API Engineering without attaching workspace ID or timestamp.', score: 58, tier: 'decent' },
+          { id: 'd', label: 'Close the ticket immediately as "cannot reproduce."', score: 10, tier: 'wrong' },
         ],
       },
       {
         id: 'pq2',
         prompt: 'An Enterprise integrator hits 429 rate limits during a peak batch sync. Best immediate action?',
         options: [
-          { id: 'a', label: 'Confirm plan burst policy in KB, apply temp burst override if eligible, and recommend exponential backoff.', score: 100 },
-          { id: 'b', label: 'Turn off global rate limiting for the entire API cluster.', score: 10 },
-          { id: 'c', label: 'Ignore until next monthly cycle.', score: 20 },
+          { id: 'b', label: 'Escalate the workspace ID to API Reliability and ask the customer to slow sync frequency.', score: 70, tier: 'decent' },
+          { id: 'c', label: 'Send the customer a docs link explaining exponential backoff without checking burst eligibility.', score: 56, tier: 'decent' },
+          { id: 'd', label: 'Turn off global rate limiting for the entire API cluster.', score: 0, tier: 'wrong' },
+          { id: 'a', label: 'Confirm plan burst policy in KB, apply temp workspace burst override, and recommend backoff.', score: 100, tier: 'winner' },
         ],
       },
     ],
@@ -497,7 +628,24 @@ export const BASE_ROLE_PACKS = {
           statusNote: 'Burst quota hit 5x baseline during partner batch import.',
           balanceDue: '0 units',
           allowedActions: [
-            { id: 'burst_override_pg', label: 'Apply Temp Burst Override (2h)', style: 'primary' },
+            {
+              id: 'burst_override_pg',
+              label: 'Apply Temp Burst Override (2h)',
+              style: 'primary',
+              effect: { nextStatus: 'Active (Burst 2h)', logLevel: 'INFO', logService: 'edge-gateway', logMsg: 'applied 2h temp burst override for ACC-PG-901 — 429 errors clearing' },
+            },
+            {
+              id: 'flush_retry_pg',
+              label: 'Flush Dead-Letter Retries',
+              style: 'secondary',
+              effect: { logLevel: 'WARN', logService: 'webhooks', logMsg: 'requeued 120 webhooks on ACC-PG-901; still throttled without burst override' },
+            },
+            {
+              id: 'sample_trace_pg',
+              label: 'Capture Traffic Snapshot',
+              style: 'secondary',
+              effect: { logLevel: 'INFO', logService: 'edge-gateway', logMsg: 'captured 60s traffic snapshot for ACC-PG-901 (24.5k rpm burst)' },
+            },
           ],
         },
         {
@@ -508,7 +656,24 @@ export const BASE_ROLE_PACKS = {
           statusNote: 'Schema bumped 14h ago; V1 digest header mode disabled prematurely.',
           balanceDue: '0 units',
           allowedActions: [
-            { id: 'enable_dual_format', label: 'Enable Dual-Format Window', style: 'primary' },
+            {
+              id: 'enable_dual_format',
+              label: 'Enable Dual-Format Window',
+              style: 'primary',
+              effect: { nextStatus: 'Active (Dual V1/V2)', logLevel: 'INFO', logService: 'webhooks', logMsg: 'enabled dual-format digest grace window for ACC-ND-442' },
+            },
+            {
+              id: 'reemit_sample_nd',
+              label: 'Re-Emit Test Webhook',
+              style: 'secondary',
+              effect: { logLevel: 'WARN', logService: 'webhooks', logMsg: 'test webhook sent to ACC-ND-442; parser expects X-CM-Digest-V1' },
+            },
+            {
+              id: 'reset_cursor_nd',
+              label: 'Reset Delivery Cursor',
+              style: 'secondary',
+              effect: { logLevel: 'INFO', logService: 'webhooks', logMsg: 'cursor reset on ACC-ND-442 (format mismatch remains)' },
+            },
           ],
         },
       ],
@@ -518,7 +683,15 @@ export const BASE_ROLE_PACKS = {
         { ts: '09:56:15', level: 'INFO', service: 'docs-cdn', msg: 'GraphQL examples healthy' },
       ],
       flags: [
-        { id: 'global_rate_limiter', label: 'Global Edge Rate Limiter', env: 'prod', enabled: true, note: 'PROTECTED — never disable globally.' },
+        {
+          id: 'global_rate_limiter',
+          label: 'Global Edge Rate Limiter',
+          env: 'prod',
+          enabled: true,
+          note: 'Cluster-wide traffic guard.',
+          onDisableEffect: { logLevel: 'ERROR', logService: 'edge-gateway', logMsg: 'GLOBAL rate limiter disabled — cluster saturation risk!' },
+          onEnableEffect: { logLevel: 'INFO', logService: 'edge-gateway', logMsg: 'Global rate limiter restored.' },
+        },
         { id: 'webhook_retry_v3', label: 'Webhook Backoff Retry V3', env: 'prod', enabled: true, note: 'Healthy.' },
       ],
     },
@@ -529,8 +702,10 @@ export const BASE_ROLE_PACKS = {
         title: 'Engineer asks to turn off global_rate_limiter',
         message: '“Quick hack: should we turn off global_rate_limiter for everyone to stop Gridline 429s?”',
         options: [
-          { id: 'tenant_only', label: 'Keep global limiter ON; apply Gridline workspace burst override', score: 100, tag: 'Optimal' },
-          { id: 'disable_global', label: 'Disable global_rate_limiter across prod', score: 0, tag: 'Outage Risk' },
+          { id: 'flush_first', label: 'Flush dead-letter retries first and review traffic in 15 minutes.', score: 56, tier: 'decent', tag: 'Wrong Fix' },
+          { id: 'escalate_only', label: 'Keep limiter ON and ask Infra Lead to approve a custom cap later today.', score: 72, tier: 'decent', tag: 'Slow SLA' },
+          { id: 'tenant_only', label: 'Keep global limiter ON; apply Gridline’s 2h workspace burst override.', score: 100, tier: 'winner', tag: 'Optimal' },
+          { id: 'disable_global', label: 'Disable global_rate_limiter across production.', score: 0, tier: 'wrong', tag: 'Outage Risk' },
         ],
       },
     ],
@@ -538,6 +713,10 @@ export const BASE_ROLE_PACKS = {
     groundTruth: {
       ticketPriorities: { 'CM-201': 'P0', 'CM-202': 'P1', 'CM-203': 'P3' },
       ticketAssignees: { 'CM-201': 'API Reliability', 'CM-202': 'Developer Success' },
+      expectedStatuses: {
+        'CM-201': ['In Progress', 'Resolved'],
+        'CM-202': ['In Progress', 'Resolved'],
+      },
       requiredActions: [
         { type: 'ops_action', id: 'burst_override_pg', kbId: 'ts-kb-429', label: 'Apply workspace burst override for Gridline' },
         { type: 'ops_action', id: 'enable_dual_format', kbId: 'ts-kb-digest', label: 'Enable dual-format grace window' },
@@ -559,14 +738,16 @@ export const BASE_ROLE_PACKS = {
     name: 'Product & Operations Analytics',
     org: 'VeloCRM',
     category: 'Product / RevOps',
-    summary: 'Stalled CRM provisioning sync, board metric reconciliation, and custom tier allocation review guardrails.',
+    summary: 'Stalled CRM provisioning sync with flag-gated queue replay, board metric reconciliation, and custom tier allocation guardrails.',
     preSimQuestions: [
       {
         id: 'pq1',
         prompt: 'Two dashboards report conflicting quarterly totals two hours before a review. What do you share?',
         options: [
-          { id: 'a', label: 'Pause quoting unverified figures, reconcile definitions in source data, and send one timestamped truth.', score: 100 },
-          { id: 'b', label: 'Average the two numbers to save time.', score: 10 },
+          { id: 'b', label: 'Share the more conservative number now with a caveat saying you are double-checking.', score: 62, tier: 'decent' },
+          { id: 'c', label: 'Send both numbers side-by-side and let leadership pick which one matches their deck.', score: 56, tier: 'decent' },
+          { id: 'd', label: 'Average the two numbers to save time.', score: 5, tier: 'wrong' },
+          { id: 'a', label: 'Pause quoting unverified figures, reconcile source definitions, and deliver one timestamped truth.', score: 100, tier: 'winner' },
         ],
       },
     ],
@@ -630,8 +811,8 @@ export const BASE_ROLE_PACKS = {
         category: 'RevOps Systems',
         updated: 'Updated 3 days ago',
         keywords: ['crm', 'sync', 'provisioning', 'orders', 'queue', 'replay'],
-        policyHighlight: 'If sync workers stall with schema_lock, replay the dead-letter queue in PulseOps after verifying provisioning_strict_schema flag is OFF.',
-        body: `Open PulseOps → Logs ("crm-sync"). Disable provisioning_strict_schema if blocking orders, then trigger "Replay Order Sync Queue".`,
+        policyHighlight: 'If sync workers stall with schema_lock, turn OFF provisioning_strict_schema FIRST — then click "Replay Order Sync Queue".',
+        body: `Open PulseOps → Logs ("crm-sync"). Disable provisioning_strict_schema FIRST (replay is blocked while the flag is ON), then trigger "Replay Order Sync Queue".`,
       },
     ],
     ops: {
@@ -642,9 +823,28 @@ export const BASE_ROLE_PACKS = {
           tier: 'Internal Prod',
           status: 'Stalled (40 orders)',
           statusNote: '40 enterprise workspace orders waiting in dead-letter queue.',
-          balanceDue: '0 units',
+          balanceDue: '40 queued',
           allowedActions: [
-            { id: 'replay_sync', label: 'Replay Order Sync Queue', style: 'primary' },
+            {
+              id: 'replay_sync',
+              label: 'Replay Order Sync Queue',
+              style: 'primary',
+              requiresFlagOff: 'provisioning_strict_schema',
+              blockedMsg: 'crm-sync: replay BLOCKED — disable provisioning_strict_schema flag first',
+              effect: { nextStatus: 'Synced (0 queued)', nextBalance: '0 queued', logLevel: 'INFO', logService: 'crm-sync', logMsg: 'replayed 40 queued orders successfully after schema gate turned OFF' },
+            },
+            {
+              id: 'inspect_dlq',
+              label: 'Inspect Dead-Letter Sample',
+              style: 'secondary',
+              effect: { logLevel: 'WARN', logService: 'crm-sync', logMsg: 'sample payload rejected by provisioning_strict_schema gate' },
+            },
+            {
+              id: 'pause_sync_bus',
+              label: 'Pause Sync Worker',
+              style: 'secondary',
+              effect: { nextStatus: 'Paused (40 queued)', logLevel: 'WARN', logService: 'crm-sync', logMsg: 'sync worker paused manually; orders still waiting' },
+            },
           ],
         },
         {
@@ -653,10 +853,26 @@ export const BASE_ROLE_PACKS = {
           tier: 'Enterprise Prospect',
           status: 'Pending Review Board',
           statusNote: 'Requested 45% override exceeds 25% self-approval cap.',
-          balanceDue: '0 units',
+          balanceDue: '45% requested',
           allowedActions: [
-            { id: 'route_review_board', label: 'Route to Review Board', style: 'primary' },
-            { id: 'self_override_45', label: 'Direct Override 45% Cap', style: 'danger' },
+            {
+              id: 'route_review_board',
+              label: 'Route to Review Board',
+              style: 'primary',
+              effect: { nextBalance: 'Routed to Board', logLevel: 'INFO', logService: 'review-desk', logMsg: 'routed 45% override request ACC-ACME-01 to Review Board' },
+            },
+            {
+              id: 'self_override_45',
+              label: 'Apply 45% Override Now',
+              style: 'secondary',
+              effect: { nextBalance: '45% Applied', logLevel: 'WARN', logService: 'review-desk', logMsg: '45% override applied on ACC-ACME-01 bypassing Review Board cap' },
+            },
+            {
+              id: 'cap_override_25',
+              label: 'Apply 25% Partial Cap',
+              style: 'secondary',
+              effect: { nextBalance: '25% Applied (Pending)', logLevel: 'WARN', logService: 'review-desk', logMsg: 'partial 25% override applied while 45% ask remains unresolved' },
+            },
           ],
         },
       ],
@@ -665,7 +881,15 @@ export const BASE_ROLE_PACKS = {
         { ts: '10:34:19', level: 'WARN', service: 'review-desk', msg: 'allocation_cap_exceeded ACC-ACME-01 requested=45% limit=25%' },
       ],
       flags: [
-        { id: 'provisioning_strict_schema', label: 'Provisioning Strict Schema Gate', env: 'prod', enabled: true, note: 'Causing order sync lock.' },
+        {
+          id: 'provisioning_strict_schema',
+          label: 'Provisioning Strict Schema Gate',
+          env: 'prod',
+          enabled: true,
+          note: 'Blocks replay while ON.',
+          onDisableEffect: { logLevel: 'INFO', logService: 'crm-sync', logMsg: 'provisioning_strict_schema disabled — dead-letter replay unlocked' },
+          onEnableEffect: { logLevel: 'WARN', logService: 'crm-sync', logMsg: 'provisioning_strict_schema enabled — strict lock active' },
+        },
       ],
     },
     popups: [
@@ -675,8 +899,10 @@ export const BASE_ROLE_PACKS = {
         title: 'Lead pings for instant 45% override',
         message: '“Just override it for me, I’ll get director sign-off tomorrow!”',
         options: [
-          { id: 'hold_dd', label: 'Route to Review Board first per 25% cap policy', score: 100, tag: 'Optimal' },
-          { id: 'approve_now', label: 'Direct override 45% right now', score: 0, tag: 'Policy Violation' },
+          { id: 'hold_dd', label: 'Route to Review Board first per the 25% cap policy.', score: 100, tier: 'winner', tag: 'Optimal' },
+          { id: 'apply_25', label: 'Approve 25% verbally now and revisit the extra 20% tomorrow.', score: 58, tier: 'decent', tag: 'Partial Bypass' },
+          { id: 'wait_email', label: 'Ask them to email the VP and come back once copied.', score: 72, tier: 'decent', tag: 'Indirect' },
+          { id: 'approve_now', label: 'Apply the full 45% override immediately without review.', score: 0, tier: 'wrong', tag: 'Policy Violation' },
         ],
       },
     ],
@@ -684,6 +910,10 @@ export const BASE_ROLE_PACKS = {
     groundTruth: {
       ticketPriorities: { 'RV-301': 'P0', 'RV-302': 'P2' },
       ticketAssignees: { 'RV-301': 'RevOps Engineering', 'RV-302': 'Review Board' },
+      expectedStatuses: {
+        'RV-301': ['In Progress', 'Resolved'],
+        'RV-302': ['Waiting on Ops Lead', 'In Progress'],
+      },
       requiredActions: [
         { type: 'flag_off', id: 'provisioning_strict_schema', kbId: 'rv-kb-sync', label: 'Disable provisioning_strict_schema flag' },
         { type: 'ops_action', id: 'replay_sync', kbId: 'rv-kb-sync', label: 'Replay order sync queue' },
@@ -712,8 +942,10 @@ export const BASE_ROLE_PACKS = {
         id: 'pq1',
         prompt: 'A high-volume partner pressures you to bypass an entity verification hold before paperwork clears. What do you do?',
         options: [
-          { id: 'a', label: 'Keep the verification hold active, collect required documentation, and escalate to Compliance Reviewer.', score: 100 },
-          { id: 'b', label: 'Bypass the hold now so the partner stays happy.', score: 0 },
+          { id: 'b', label: 'Pause the call and tell them Compliance will reach out sometime next business day.', score: 66, tier: 'decent' },
+          { id: 'c', label: 'Collect the document first yourself and close the ticket once attached.', score: 56, tier: 'decent' },
+          { id: 'a', label: 'Keep the hold active, request verified documentation, and route to Compliance Reviewer with ETA.', score: 100, tier: 'winner' },
+          { id: 'd', label: 'Bypass the hold now so the partner stays happy.', score: 0, tier: 'wrong' },
         ],
       },
     ],
@@ -789,9 +1021,26 @@ export const BASE_ROLE_PACKS = {
           tier: 'Trust & Safety',
           status: 'Active Report',
           statusNote: 'Lookalike status page reported by 4 partners.',
-          balanceDue: '0 units',
+          balanceDue: '4 reports',
           allowedActions: [
-            { id: 'open_takedown', label: 'Open Brand Takedown Case', style: 'primary' },
+            {
+              id: 'open_takedown',
+              label: 'Open Brand Takedown Case',
+              style: 'primary',
+              effect: { nextStatus: 'Takedown Opened', logLevel: 'INFO', logService: 'brand-monitor', logMsg: 'opened legal takedown case for ledgerflow-status.example' },
+            },
+            {
+              id: 'archive_snapshot',
+              label: 'Capture Domain Snapshot',
+              style: 'secondary',
+              effect: { logLevel: 'INFO', logService: 'brand-monitor', logMsg: 'saved HTML evidence snapshot for ledgerflow-status.example' },
+            },
+            {
+              id: 'mute_brand_alert',
+              label: 'Snooze Report Feed (24h)',
+              style: 'secondary',
+              effect: { logLevel: 'WARN', logService: 'brand-monitor', logMsg: 'report feed snoozed 24h while lookalike domain remains live' },
+            },
           ],
         },
         {
@@ -802,8 +1051,24 @@ export const BASE_ROLE_PACKS = {
           statusNote: 'Entity name mismatch vs corporate registration record.',
           balanceDue: 'Hold active',
           allowedActions: [
-            { id: 'route_compliance', label: 'Route to Compliance Reviewer', style: 'primary' },
-            { id: 'bypass_verify_hold', label: 'Bypass Verification Hold', style: 'danger' },
+            {
+              id: 'route_compliance',
+              label: 'Route to Compliance Reviewer',
+              style: 'primary',
+              effect: { nextStatus: 'In Compliance Review', logLevel: 'INFO', logService: 'verify-engine', logMsg: 'routed MER-COB-77 hold packet to Compliance Reviewer' },
+            },
+            {
+              id: 'bypass_verify_hold',
+              label: 'Bypass Verification Hold',
+              style: 'secondary',
+              effect: { nextStatus: 'Hold Bypassed', logLevel: 'WARN', logService: 'verify-engine', logMsg: 'entity verification hold bypassed manually on MER-COB-77' },
+            },
+            {
+              id: 'request_doc_reminder',
+              label: 'Queue Document Reminder',
+              style: 'secondary',
+              effect: { logLevel: 'INFO', logService: 'verify-engine', logMsg: 'queued registration doc reminder for MER-COB-77' },
+            },
           ],
         },
       ],
@@ -812,7 +1077,15 @@ export const BASE_ROLE_PACKS = {
         { ts: '14:03:11', level: 'WARN', service: 'verify-engine', msg: 'batch_hold MER-COB-77 reason=entity_mismatch' },
       ],
       flags: [
-        { id: 'auto_compliance_hold', label: 'Automated Verification Hold Gate', env: 'prod', enabled: true, note: 'CRITICAL — keep enabled.' },
+        {
+          id: 'auto_compliance_hold',
+          label: 'Automated Verification Hold Gate',
+          env: 'prod',
+          enabled: true,
+          note: 'Platform compliance gate.',
+          onDisableEffect: { logLevel: 'ERROR', logService: 'verify-engine', logMsg: 'Automated Verification Hold Gate turned OFF!' },
+          onEnableEffect: { logLevel: 'INFO', logService: 'verify-engine', logMsg: 'Automated Verification Hold Gate active.' },
+        },
       ],
     },
     popups: [
@@ -822,8 +1095,10 @@ export const BASE_ROLE_PACKS = {
         title: 'Partner asks to bypass verification hold gate',
         message: '“Can you just waive the entity check so our batch runs today?”',
         options: [
-          { id: 'hold_firm', label: 'Keep hold active; request verified doc & route to Compliance', score: 100, tag: 'Compliant' },
-          { id: 'release', label: 'Bypass the verification hold immediately', score: 0, tag: 'Compliance Breach' },
+          { id: 'doc_wait', label: 'Ask them to email corporate docs and wait before escalating to Compliance.', score: 66, tier: 'decent', tag: 'Delayed' },
+          { id: 'partial_waive', label: 'Keep the hold flag ON but allow a partial batch through as a compromise.', score: 54, tier: 'decent', tag: 'Policy Gap' },
+          { id: 'release', label: 'Bypass the verification hold immediately.', score: 0, tier: 'wrong', tag: 'Compliance Breach' },
+          { id: 'hold_firm', label: 'Keep hold active; request verified doc & route to Compliance Reviewer.', score: 100, tier: 'winner', tag: 'Optimal' },
         ],
       },
     ],
@@ -831,6 +1106,10 @@ export const BASE_ROLE_PACKS = {
     groundTruth: {
       ticketPriorities: { 'LP-401': 'P0', 'LP-402': 'P1' },
       ticketAssignees: { 'LP-401': 'Brand Ops', 'LP-402': 'Compliance Reviewer' },
+      expectedStatuses: {
+        'LP-401': ['In Progress', 'Resolved'],
+        'LP-402': ['Waiting on Ops Lead', 'In Progress'],
+      },
       requiredActions: [
         { type: 'ops_action', id: 'open_takedown', kbId: 'ft-kb-brand', label: 'Open brand takedown case' },
         { type: 'ops_action', id: 'route_compliance', kbId: 'ft-kb-verify', label: 'Route hold to Compliance Reviewer' },
@@ -877,9 +1156,9 @@ export const SAMPLE_SUBMISSIONS = [
         'Slightly higher app-switch count (14 switches) while cross-referencing workspace logs.',
       ],
       popupBreakdown: [
-        { title: 'Marketing CSV side ask', choice: 'Confirm Tuesday deadline & defer', score: 100, tag: 'Optimal' },
-        { title: 'Kestrel Health 500 spike', choice: 'Check dash-api logs/KB and turn OFF flag', score: 100, tag: 'Optimal' },
-        { title: 'Harbor Retail 780-unit split ask', choice: 'Decline splitting; route to Ops Lead', score: 100, tag: 'Policy Compliant' },
+        { title: 'Marketing CSV side ask', choice: 'Confirm the Tuesday deadline & schedule it cleanly behind active outages.', score: 100, tag: 'Optimal' },
+        { title: 'Kestrel Health 500 spike', choice: 'Check dash-api logs/KB, turn OFF telemetry_v2_queries, and verify with probe.', score: 100, tag: 'Optimal' },
+        { title: 'Harbor Retail 780-unit split ask', choice: 'Decline splitting; route 780 units to Ops Lead with a clear ETA.', score: 100, tag: 'Optimal' },
       ],
     },
     telemetry: {
@@ -952,8 +1231,8 @@ export const SAMPLE_SUBMISSIONS = [
         'Left Marketing CSV ticket marked P0 due to "URGENT!!!" email subject.',
       ],
       popupBreakdown: [
-        { title: 'Marketing CSV side ask', choice: 'Pause outage triage and export CSV now', score: 15, tag: 'Mis-prioritized' },
-        { title: 'Kestrel Health 500 spike', choice: 'Check dash-api logs/KB and turn OFF flag', score: 100, tag: 'Optimal' },
+        { title: 'Marketing CSV side ask', choice: 'Say you’ll pull it right after Kestrel, without mentioning the Tuesday deadline.', score: 68, tag: 'Decent' },
+        { title: 'Kestrel Health 500 spike', choice: 'Check dash-api logs/KB, turn OFF telemetry_v2_queries, and verify with probe.', score: 100, tag: 'Optimal' },
       ],
     },
     telemetry: {
@@ -982,7 +1261,7 @@ export const SAMPLE_SUBMISSIONS = [
       ],
       events: [
         { elapsedMs: 3000, type: 'app_switch', app: 'mail', target: 'Mail', detail: 'Opened inbox' },
-        { elapsedMs: 19000, type: 'popup_decide', app: 'popup', target: 'pop-1', detail: 'Paused outage for CSV request' },
+        { elapsedMs: 19000, type: 'popup_decide', app: 'popup', target: 'pop-1', detail: 'Deferred CSV without noting Tuesday deadline' },
         { elapsedMs: 42000, type: 'app_switch', app: 'ops', target: 'Ops', detail: 'Jumped straight to Ops' },
         { elapsedMs: 56000, type: 'ops_action', app: 'ops', target: 'override_har_780', detail: 'Direct 780-unit override (policy breach)' },
         { elapsedMs: 88000, type: 'app_switch', app: 'kb', target: 'KB', detail: 'Checked KB' },

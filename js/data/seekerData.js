@@ -230,12 +230,116 @@ export const CAREER_PROFILES = [
  */
 export const SAMPLE_SEEKER_ANSWERS = {
   games: {
-    lexilink: { played: true, score: 34, enjoy: 5, detail: { groupsSolved: 1, fluffCut: 2 } },
-    numgrid: { played: true, score: 94, enjoy: 1, detail: { targetsSolved: 2, seqSolved: 3 } },
-    circuitroute: { played: true, score: 94, enjoy: 5, detail: { levelsSolved: 2 } },
-    signalmatch: { played: true, score: 90, enjoy: 5, detail: { matrices: 3, memory: 2 } },
-    cipherdesk: { played: true, score: 42, enjoy: 5, detail: { solved: false, tries: 6 } },
-    triagerush: { played: true, score: 82, enjoy: 2, detail: { correct: 8, total: 10 } },
+    lexilink: {
+      played: true,
+      score: null,
+      enjoy: 5,
+      detail: {
+        groups: [
+          { words: ['STORY', 'CRAFT', 'EMPATHY', 'TRUST'], lens: 'design' },
+          { words: ['ROOT CAUSE', 'SIGNAL', 'SYSTEM', 'PLAYBOOK'], lens: 'fix' },
+          { words: ['LEVERAGE', 'TRADE-OFF', 'MODEL', 'MOMENTUM'], lens: 'lead' },
+        ],
+      },
+    },
+    studiodesk: {
+      played: true,
+      score: null,
+      enjoy: 5,
+      detail: {
+        blocks: ['prototype', 'prototype', 'customer_calls', 'forensics', 'playbooks', 'forensics', 'coaching', 'customer_calls'],
+      },
+    },
+    projectpitch: {
+      played: true,
+      score: null,
+      enjoy: 5,
+      detail: {
+        picks: {
+          pp1: ['s1_ux', 's1_risk'],
+          pp2: ['s2_trace', 's2_ux'],
+          pp3: ['s3_proto', 's3_audit'],
+        },
+      },
+    },
+    sparkdeck: {
+      played: true,
+      score: null,
+      enjoy: 5,
+      detail: {
+        ratings: {
+          sd1: 'drain',
+          sd2: 'energize',
+          sd3: 'energize',
+          sd4: 'neutral',
+          sd5: 'energize',
+          sd6: 'drain',
+          sd7: 'drain',
+          sd8: 'energize',
+          sd9: 'energize',
+          sd10: 'neutral',
+          sd11: 'energize',
+          sd12: 'drain',
+        },
+      },
+    },
+    numgrid: {
+      played: true,
+      score: 92,
+      enjoy: 1,
+      detail: {
+        targetsSolved: 2,
+        seqSolved: 3,
+        mistakeLog: [{ stage: 'Estimate 1', detail: 'Dialed $21,000 vs exact $24,000 (within 13%)' }],
+      },
+    },
+    circuitroute: {
+      played: true,
+      score: 94,
+      enjoy: 5,
+      detail: {
+        solvedLevels: 2,
+        moves: 16,
+        mistakeLog: [{ stage: 'Level 1', detail: 'Extra tile rotation check before energizing relay' }],
+      },
+    },
+    signalmatch: {
+      played: true,
+      score: 88,
+      enjoy: 5,
+      detail: {
+        matrices: 3,
+        memory: 2,
+        mistakeLog: [{ stage: 'Memory Round 3', detail: 'Matched 5/6 flashing tiles' }],
+      },
+    },
+    cipherdesk: {
+      played: true,
+      score: 34,
+      enjoy: 5,
+      detail: {
+        solved: false,
+        tries: 6,
+        word: 'CRAFT',
+        mistakeLog: [
+          { stage: 'Try 1', detail: 'Guessed "SCALE" (1 present)' },
+          { stage: 'Try 6', detail: 'Missed exact word "CRAFT" on final attempt' },
+        ],
+      },
+    },
+    triagerush: {
+      played: true,
+      score: 50,
+      enjoy: 2,
+      detail: {
+        correct: 5,
+        total: 10,
+        mistakeLog: [
+          { stage: 'Card 4', detail: 'VP Sales Q3 chart — picked Firefight instead of Queue Next' },
+          { stage: 'Card 8', detail: 'Duplicate 240-unit quota — picked Queue Next instead of Delegate' },
+        ],
+      },
+    },
   },
   vibes: {
     collab: 'live',
