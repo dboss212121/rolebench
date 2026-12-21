@@ -1,17 +1,19 @@
 /**
- * Job Seeker Discovery Lab Scoring & Career Recommendation Engine
- * Evaluates Enjoyment vs. Aptitude across 6 dimensions, classifies each into
- * Thrive / Develop Into / Burnout Risk / Delegate-Avoid, and ranks 12 careers.
+ * Job Seeker Game Hub Solvers & Career Discovery Scoring Engine
+ * Exports pure, unit-testable game evaluators:
+ *  - evaluateArithmeticTokens(tokens) — safe parser (no eval)
+ *  - traceCircuit(grid) — graph BFS power flow solver
+ *  - evaluateCipherGuess(guess, target) — duplicate-safe Wordle evaluator
+ *  - classifyQuadrant(enjoyment, aptitude)
+ *  - evaluateSeekerProfile(state)
  */
 
 import {
   DIMENSIONS,
-  ENERGY_ITEMS,
-  PUZZLE_DEFS,
-  SCENARIO_ITEMS,
-  SPRINT_ITEMS,
   CAREER_PROFILES,
+  WORK_ARCHETYPES,
 } from '../data/seekerData.js';
+import { WORK_VIBES } from '../data/seekerGames.js';
 
 function avg(arr, fallback = 50) {
   if (!arr || !arr.length) return fallback;
@@ -31,55 +33,196 @@ export function classifyQuadrant(enjoyment, aptitude) {
   return { key: 'avoid', label: 'Delegate / Avoid' };
 }
 
-export function evaluateDependencyPuzzle(order = []) {
-  if (!Array.isArray(order) || order.length !== PUZZLE_DEFS.dependency.tasks.length) {
-    return { solved: false, complete: false, score: 0 };
+/**
+ * Safe deterministic arithmetic evaluator with standard operator precedence.
+ * Accepts tokens like [8, '×', 25, '+', 4] or ['8', '*', '25', '+', '4'].
+ */
+export function evaluateArithmeticTokens(tokens = []) {
+  if (!Array.isArray(tokens) || tokens.length === 0 || tokens.length % 2 === 0) {
+    return null;
   }
-  const indexOf = {};
-  order.forEach((id, i) => {
-    indexOf[id] = i;
+  const normalized = tokens.map((tok, i) => {
+    if (i % 2 === 0) {
+      const n = Number(tok);
+      return Number.isFinite(n) ? n : NaN;
+    }
+    const s = String(tok);
+    if (s === '×' || s === '*') return '*';
+    if (s === '÷' || s === '/') return '/';
+    if (s === '−' || s === '-') return '-';
+    if (s === '+') return '+';
+    return '';
   });
-  let validEdges = 0;
-  const edges = PUZZLE_DEFS.dependency.edges;
-  for (const [before, after] of edges) {
-    if (indexOf[before] !== undefined && indexOf[after] !== undefined && indexOf[before] < indexOf[after]) {
-      validEdges++;
+
+  if (normalized.some((t, i) => (i % 2 === 0 ? Number.isNaN(t) : t === ''))) {
+    return null;
+  }
+
+  // First pass: * and /
+  const addSub = [normalized[0]];
+  for (let i = 1; i < normalized.length; i += 2) {
+    const op = normalized[i];
+    const rhs = normalized[i + 1];
+    if (op === '*' || op === '/') {
+      const lhs = addSub.pop();
+      if (op === '/' && rhs === 0) return null;
+      addSub.push(op === '*' ? lhs * rhs : lhs / rhs);
+    } else {
+      addSub.push(op, rhs);
     }
   }
-  const score = Math.round((validEdges / edges.length) * 100);
-  return { solved: validEdges === edges.length, complete: true, score };
+
+  // Second pass: + and -
+  let result = addSub[0];
+  for (let i = 1; i < addSub.length; i += 2) {
+    const op = addSub[i];
+    const rhs = addSub[i + 1];
+    result = op === '+' ? result + rhs : result - rhs;
+  }
+  return Number.isFinite(result) ? Number(result.toFixed(4)) : null;
 }
 
-export function evaluateAllocatorPuzzle(allocation = {}) {
-  const cats = PUZZLE_DEFS.allocator.categories;
-  const total = cats.reduce((sum, c) => sum + Number(allocation[c.id] || 0), 0);
-  const meetsMins = cats.every((c) => Number(allocation[c.id] || 0) >= c.min);
-  if (total === 100 && meetsMins) return { valid: true, total, score: 100 };
-  if (total === 100) return { valid: false, total, score: 62 };
-  const diffPenalty = Math.min(60, Math.abs(100 - total) * 2);
-  return { valid: false, total, score: Math.max(15, 70 - diffPenalty) };
+/**
+ * Pure port-rotation helpers for CircuitRoute pipe puzzle.
+ */
+const BASE_PORTS = {
+  source: ['E'],
+  target: ['W'],
+  straight: ['E', 'W'],
+  corner: ['N', 'E'],
+  tee: ['N', 'E', 'S'],
+  relay: ['E', 'W'],
+  block: [],
+};
+
+const DIRS = ['N', 'E', 'S', 'W'];
+const DELTA = {
+  N: [-1, 0, 'S'],
+  E: [0, 1, 'W'],
+  S: [1, 0, 'N'],
+  W: [0, -1, 'E'],
+};
+
+export function getCellPorts(cell) {
+  if (!cell || cell.type === 'block') return [];
+  const base = BASE_PORTS[cell.type] || [];
+  const steps = Math.round(((cell.rot || 0) % 360) / 90) % 4;
+  return base.map((d) => {
+    const idx = DIRS.indexOf(d);
+    return DIRS[(idx + steps + 4) % 4];
+  });
 }
 
-export function evaluateMicroWrite(text = '') {
-  const clean = String(text || '').trim();
-  if (!clean) return 0;
-  const words = clean.split(/\s+/).filter(Boolean).length;
-  let score = 30;
-  if (words >= 18 && words <= 95) score += 20;
-  else if (words >= 10) score += 10;
-  if (/sorry|understand|impact|apolog|disrupt/i.test(clean)) score += 18;
-  if (/roll|fix|mitigat|investigat|recover|monitor|clear|working/i.test(clean)) score += 17;
-  if (/\b\d+\s*(min|minute|hr|hour)|update|next|by\s+\d|pm|am/i.test(clean)) score += 15;
-  return clamp(score);
+export function traceCircuit(grid = []) {
+  const rows = grid.length;
+  const cols = rows ? grid[0].length : 0;
+  let source = null;
+  const targets = [];
+  const relays = [];
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const cell = grid[r][c];
+      if (!cell) continue;
+      if (cell.type === 'source') source = [r, c];
+      if (cell.type === 'target') targets.push(`${r},${c}`);
+      if (cell.type === 'relay') relays.push(`${r},${c}`);
+    }
+  }
+
+  const powered = new Set();
+  if (!source) return { powered, solved: false, relaysPowered: 0, relaysTotal: relays.length, targetPowered: false };
+
+  const queue = [source];
+  powered.add(`${source[0]},${source[1]}`);
+
+  while (queue.length) {
+    const [r, c] = queue.shift();
+    const curPorts = getCellPorts(grid[r][c]);
+    for (const dir of curPorts) {
+      const [dr, dc, opp] = DELTA[dir];
+      const nr = r + dr;
+      const nc = c + dc;
+      if (nr < 0 || nc < 0 || nr >= rows || nc >= cols) continue;
+      const key = `${nr},${nc}`;
+      if (powered.has(key)) continue;
+      const nextPorts = getCellPorts(grid[nr][nc]);
+      if (nextPorts.includes(opp)) {
+        powered.add(key);
+        queue.push([nr, nc]);
+      }
+    }
+  }
+
+  const relaysPowered = relays.filter((k) => powered.has(k)).length;
+  const targetPowered = targets.length > 0 && targets.every((k) => powered.has(k));
+  const solved = targetPowered && relaysPowered === relays.length;
+
+  return { powered, solved, relaysPowered, relaysTotal: relays.length, targetPowered };
+}
+
+/**
+ * Duplicate-safe 5-letter Wordle-style guess evaluator.
+ * Returns array of 'exact' | 'present' | 'absent'.
+ */
+export function evaluateCipherGuess(guess = '', target = '') {
+  const g = String(guess).toUpperCase().split('');
+  const t = String(target).toUpperCase().split('');
+  const status = new Array(t.length).fill('absent');
+  const remaining = {};
+
+  // Pass 1: exact matches
+  for (let i = 0; i < t.length; i++) {
+    if (g[i] === t[i]) {
+      status[i] = 'exact';
+    } else {
+      remaining[t[i]] = (remaining[t[i]] || 0) + 1;
+    }
+  }
+
+  // Pass 2: present (misplaced) matches respecting letter counts
+  for (let i = 0; i < t.length; i++) {
+    if (status[i] === 'exact') continue;
+    const ch = g[i];
+    if (remaining[ch] > 0) {
+      status[i] = 'present';
+      remaining[ch]--;
+    }
+  }
+  return status;
+}
+
+const GAME_DIM_MAP = {
+  lexilink: { creative: 1.0, people: 0.7 },
+  numgrid: { analytical: 1.0, strategy: 0.7 },
+  circuitroute: { execution: 0.9, investigation: 0.85, analytical: 0.5 },
+  signalmatch: { investigation: 1.0, analytical: 0.8 },
+  cipherdesk: { strategy: 0.85, investigation: 0.75, creative: 0.6 },
+  triagerush: { execution: 1.0, people: 0.8, strategy: 0.6 },
+};
+
+function selectArchetype(dimMap) {
+  let best = WORK_ARCHETYPES[0];
+  let bestScore = -1;
+  for (const arch of WORK_ARCHETYPES) {
+    const [a, b] = arch.pair;
+    const score =
+      (dimMap[a]?.enjoyment || 50) * 0.3 +
+      (dimMap[a]?.aptitude || 50) * 0.2 +
+      (dimMap[b]?.enjoyment || 50) * 0.3 +
+      (dimMap[b]?.aptitude || 50) * 0.2;
+    if (score > bestScore) {
+      bestScore = score;
+      best = arch;
+    }
+  }
+  return best;
 }
 
 export function evaluateSeekerProfile(state = {}) {
-  const energyAnswers = state.energy || {};
-  const puzzles = state.puzzles || {};
-  const scenarios = state.scenarios || {};
-  const sprint = state.sprint || {};
+  const games = state.games || {};
+  const vibes = state.vibes || {};
 
-  // Accumulators per dimension
   const enjoyBuckets = {};
   const aptBuckets = {};
   for (const d of DIMENSIONS) {
@@ -87,104 +230,44 @@ export function evaluateSeekerProfile(state = {}) {
     aptBuckets[d.id] = [];
   }
 
-  // Module A: Energy forced-choice pairs
-  let energyDone = 0;
-  for (const item of ENERGY_ITEMS) {
-    const pick = energyAnswers[item.id];
-    if (!pick || !item[pick]) continue;
-    energyDone++;
-    const chosenDims = item[pick].dims;
-    const otherDims = item[pick === 'a' ? 'b' : 'a'].dims;
-    for (const [dim, val] of Object.entries(chosenDims)) {
-      enjoyBuckets[dim]?.push(val);
+  let gamesPlayed = 0;
+  const gameSummaries = [];
+
+  for (const [gameId, dimWeights] of Object.entries(GAME_DIM_MAP)) {
+    const g = games[gameId];
+    if (!g || !g.played) {
+      gameSummaries.push({ id: gameId, played: false, score: 0, enjoy: null });
+      continue;
     }
-    for (const dim of Object.keys(otherDims)) {
-      if (!(dim in chosenDims)) {
-        enjoyBuckets[dim]?.push(28);
+    gamesPlayed++;
+    const scoreVal = clamp(Number(g.score || 0));
+    const enjoyVal = g.enjoy ? clamp(((Number(g.enjoy) - 1) / 4) * 100) : null;
+    gameSummaries.push({ id: gameId, played: true, score: scoreVal, enjoy: g.enjoy });
+
+    for (const [dimId, w] of Object.entries(dimWeights)) {
+      if (w >= 0.55) {
+        aptBuckets[dimId].push(scoreVal);
+        if (enjoyVal !== null) {
+          enjoyBuckets[dimId].push(enjoyVal);
+        }
       }
     }
   }
 
-  // Module B: 5 Interactive Puzzles (aptitude signals)
-  let puzzlesDone = 0;
-  const puzzleScores = {};
-
-  const depRes = evaluateDependencyPuzzle(puzzles.dependencyOrder);
-  if (depRes.complete) {
-    puzzlesDone++;
-    puzzleScores.dependency = depRes.score;
-    for (const dim of PUZZLE_DEFS.dependency.dims) aptBuckets[dim].push(depRes.score);
-  }
-
-  if (puzzles.anomalyCell && puzzles.anomalyCause) {
-    puzzlesDone++;
-    const cellOk = puzzles.anomalyCell === PUZZLE_DEFS.anomaly.correctCell;
-    const causeOk = puzzles.anomalyCause === PUZZLE_DEFS.anomaly.correctCause;
-    const s = (cellOk ? 60 : 10) + (causeOk ? 40 : 10);
-    puzzleScores.anomaly = s;
-    for (const dim of PUZZLE_DEFS.anomaly.dims) aptBuckets[dim].push(s);
-  }
-
-  if (puzzles.policyUser && puzzles.policyResolution) {
-    puzzlesDone++;
-    const userOk = puzzles.policyUser === PUZZLE_DEFS.policy.correctUser;
-    const resOk = puzzles.policyResolution === PUZZLE_DEFS.policy.correctResolution;
-    const s = (userOk ? 50 : 10) + (resOk ? 50 : 10);
-    puzzleScores.policy = s;
-    for (const dim of PUZZLE_DEFS.policy.dims) aptBuckets[dim].push(s);
-  }
-
-  const routeDef = PUZZLE_DEFS.routing.cases;
-  const routeAnswered = routeDef.filter((c) => puzzles.routing?.[c.id]).length;
-  if (routeAnswered === routeDef.length) {
-    puzzlesDone++;
-    const correct = routeDef.filter((c) => puzzles.routing[c.id] === c.correct).length;
-    const s = Math.round((correct / routeDef.length) * 100);
-    puzzleScores.routing = s;
-    for (const dim of PUZZLE_DEFS.routing.dims) aptBuckets[dim].push(s);
-  }
-
-  if (puzzles.allocationSaved) {
-    puzzlesDone++;
-    const allocRes = evaluateAllocatorPuzzle(puzzles.allocation);
-    puzzleScores.allocator = allocRes.score;
-    for (const dim of PUZZLE_DEFS.allocator.dims) aptBuckets[dim].push(allocRes.score);
-  }
-
-  // Module C: Workplace Scenarios (dual aptitude + enjoyment rating 1..5)
-  let scenariosDone = 0;
-  for (const sc of SCENARIO_ITEMS) {
-    const ans = scenarios[sc.id];
-    if (!ans || !ans.choice) continue;
-    scenariosDone++;
-    const opt = sc.options.find((o) => o.id === ans.choice);
-    const aptVal = opt ? opt.aptitude : 40;
-    const enjoyVal = ans.enjoy ? Math.round(((Number(ans.enjoy) - 1) / 4) * 100) : 55;
-    for (const [dim, weight] of Object.entries(sc.dims)) {
-      if (weight >= 0.6) {
-        aptBuckets[dim].push(aptVal);
-        enjoyBuckets[dim].push(enjoyVal);
+  // Fold quick Work Vibe toggles into enjoyment signal
+  let vibesDone = 0;
+  for (const v of WORK_VIBES) {
+    const pick = vibes[v.id];
+    if (!pick) continue;
+    vibesDone++;
+    const chosen = v.a.id === pick ? v.a : v.b.id === pick ? v.b : null;
+    if (chosen) {
+      for (const [dimId, val] of Object.entries(chosen.dims)) {
+        enjoyBuckets[dimId]?.push(val);
       }
     }
   }
 
-  // Module D: Triage & Micro-Write Sprint
-  const triageAnswered = SPRINT_ITEMS.filter((t) => sprint.triage?.[t.id]).length;
-  const triageCorrect = SPRINT_ITEMS.filter((t) => sprint.triage?.[t.id] === t.correct).length;
-  const triageScore = triageAnswered ? Math.round((triageCorrect / SPRINT_ITEMS.length) * 100) : null;
-  const writeScore = sprint.microWrite?.trim() ? evaluateMicroWrite(sprint.microWrite) : null;
-  const sprintDone = triageAnswered === SPRINT_ITEMS.length && Boolean(sprint.microWrite?.trim());
-
-  if (triageScore !== null) {
-    aptBuckets.execution.push(triageScore);
-    aptBuckets.strategy.push(triageScore);
-  }
-  if (writeScore !== null) {
-    aptBuckets.people.push(writeScore);
-    aptBuckets.creative.push(writeScore);
-  }
-
-  // Combine dimension profiles
   const dimensionResults = DIMENSIONS.map((d) => {
     const hasEnjoy = enjoyBuckets[d.id].length > 0;
     const hasApt = aptBuckets[d.id].length > 0;
@@ -203,8 +286,8 @@ export function evaluateSeekerProfile(state = {}) {
   });
 
   const dimMap = Object.fromEntries(dimensionResults.map((d) => [d.id, d]));
+  const archetype = selectArchetype(dimMap);
 
-  // Score careers across enjoyment fit & aptitude fit
   const careerMatches = CAREER_PROFILES.map((career) => {
     let enjoyWeighted = 0;
     let aptWeighted = 0;
@@ -216,7 +299,7 @@ export function evaluateSeekerProfile(state = {}) {
       enjoyWeighted += d.enjoyment * w;
       aptWeighted += d.aptitude * w;
       totalW += w;
-      if (d.aptitude < 64 && w >= 0.18) {
+      if (d.aptitude < 66 && w >= 0.18) {
         gaps.push({
           dimId,
           label: d.shortLabel,
@@ -248,7 +331,6 @@ export function evaluateSeekerProfile(state = {}) {
     };
   }).sort((a, b) => b.overallFit - a.overallFit);
 
-  // Ensure meaningful buckets even on skewed/partial profiles
   const bestFit = careerMatches.filter((c) => c.bucket === 'bestFit').slice(0, 4);
   const developInto = careerMatches
     .filter((c) => c.bucket === 'developInto')
@@ -263,24 +345,17 @@ export function evaluateSeekerProfile(state = {}) {
     bestFit.push(...careerMatches.slice(0, 3));
   }
 
-  const totalUnits = ENERGY_ITEMS.length + 5 + SCENARIO_ITEMS.length + 1;
-  const doneUnits = energyDone + puzzlesDone + scenariosDone + (sprintDone ? 1 : 0);
-  const completionPct = clamp((doneUnits / totalUnits) * 100);
+  const totalUnits = 6 + WORK_VIBES.length;
+  const completionPct = clamp(((gamesPlayed + vibesDone) / totalUnits) * 100);
 
   return {
     completionPct,
-    modules: {
-      energyDone,
-      energyTotal: ENERGY_ITEMS.length,
-      puzzlesDone,
-      puzzlesTotal: 5,
-      scenariosDone,
-      scenariosTotal: SCENARIO_ITEMS.length,
-      sprintDone,
-      triageScore,
-      writeScore,
-      puzzleScores,
-    },
+    gamesPlayed,
+    gamesTotal: 6,
+    vibesDone,
+    vibesTotal: WORK_VIBES.length,
+    archetype,
+    gameSummaries,
     dimensions: dimensionResults,
     quadrants: {
       thrive: dimensionResults.filter((d) => d.quadrant === 'thrive'),

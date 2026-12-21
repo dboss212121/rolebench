@@ -1,13 +1,14 @@
 /**
- * Candidate Assessment & Workday Simulator View (`#/take?cfg=...`)
- * 4 Stages:
- *  1. Role-Branded Candidate Brief
- *  2. Optional Pre-Sim Judgment Check
- *  3. Interactive Workday Simulator (WorkMail, FlowJira, DeskWiki KB, PulseOps, Popups)
- *  4. Assessment Complete & Telemetry Report (auto-saved + portable Result Token)
+ * Candidate Assessment — Authentic RoleBench OS Desktop Simulator (`#/take?cfg=...`)
+ *  Stage 1: OS Lock / Sign-In Screen (over generated alpine twilight wallpaper)
+ *  Stage 2: Pre-Sim Judgment Check (optional)
+ *  Stage 3: RoleBench OS Home Screen with 6 custom squircle app icons, glance widgets,
+ *           frosted top Menu Bar, bottom Dock, draggable/minimizable app windows,
+ *           dark DevOps PulseOps console, Scratchpad, and top-right OS Notification Banners
+ *  Stage 4: Assessment Complete Telemetry Report & portable RB1. Result Token
  */
 
-import { BASE_ROLE_PACKS, SAMPLE_SUBMISSIONS } from '../data/rolePacks.js';
+import { SAMPLE_SUBMISSIONS } from '../data/rolePacks.js';
 import { parseCandidateConfig, encodeResultToken } from '../codec.js';
 import { loadAssessmentStore, appendSubmission } from '../store.js';
 import { resolvePack } from './adminView.js';
@@ -24,8 +25,41 @@ import {
   deepClone,
 } from '../ui.js';
 
+export const OS_APPS = [
+  { id: 'mail', label: 'WorkMail', grad: 'linear-gradient(145deg, #3B82F6, #1D4ED8)' },
+  { id: 'jira', label: 'FlowJira', grad: 'linear-gradient(145deg, #10B981, #047857)' },
+  { id: 'kb', label: 'DeskWiki', grad: 'linear-gradient(145deg, #F59E0B, #B45309)' },
+  { id: 'ops', label: 'PulseOps', grad: 'linear-gradient(145deg, #334155, #0F172A)' },
+  { id: 'brief', label: 'Shift Brief', grad: 'linear-gradient(145deg, #6366F1, #4338CA)' },
+  { id: 'notes', label: 'Scratchpad', grad: 'linear-gradient(145deg, #FBBF24, #D97706)' },
+];
+
+export function renderAppIconSvg(id, size = 30) {
+  const s = size;
+  switch (id) {
+    case 'mail':
+      return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-10 6L2 7"/></svg>`;
+    case 'jira':
+      return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="10" rx="1.5"/><path d="M14 19h7"/></svg>`;
+    case 'kb':
+      return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M9 7h6"/><path d="M9 11h4"/></svg>`;
+    case 'ops':
+      return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`;
+    case 'brief':
+      return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>`;
+    case 'notes':
+      return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+    default:
+      return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><path d="M3 12l9-9 9 9"/><path d="M5 10v10h14V10"/></svg>`;
+  }
+}
+
+function initials(str = '') {
+  const parts = String(str).replace(/<.*>/, '').trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || '??';
+}
+
 export function mountCandidateView(container, queryParams = {}) {
-  // Load config from URL ?cfg= or fall back to Employer Studio's active draft
   const parsedFromUrl = queryParams.cfg ? parseCandidateConfig(queryParams.cfg) : null;
   const fallbackDraft = loadAssessmentStore().activeDraft;
   const config = parsedFromUrl || deepClone(fallbackDraft);
@@ -35,14 +69,18 @@ export function mountCandidateView(container, queryParams = {}) {
   let candidateName = '';
   let preSimAnswers = {};
 
-  // Simulator workspace state
-  let activeApp = 'mail'; // brief | mail | jira | kb | ops
+  // OS desktop state — boots directly to Home Screen (activeApp = null)
+  let activeApp = null; // null (desktop home) | mail | jira | kb | ops | brief | notes
+  let isMaximized = false;
+  let winPos = null; // { left, top } when dragged
   let selectedEmailId = pack.emails[0]?.id || null;
   let selectedTicketId = pack.tickets[0]?.id || null;
   let selectedKbId = pack.kbArticles[0]?.id || null;
   let kbQuery = '';
-  let opsSubTab = 'accounts'; // accounts | logs | flags
+  let jiraFilter = 'ALL';
+  let opsSubTab = 'accounts';
   let logFilter = 'ALL';
+  let scratchpadText = `Shift notes for ${config.title || pack.name}\n—\n`;
 
   const ws = {
     emails: deepClone(pack.emails),
@@ -51,7 +89,7 @@ export function mountCandidateView(container, queryParams = {}) {
     logs: deepClone(pack.ops.logs),
     flags: deepClone(pack.ops.flags),
     executedActions: [],
-    replies: {}, // emailId -> { emailId, to, text, sentAt }
+    replies: {},
     auditTrail: [],
   };
 
@@ -65,20 +103,17 @@ export function mountCandidateView(container, queryParams = {}) {
   const ticketNoteDrafts = {};
 
   const stopTimers = () => {
-    if (hudTimer) {
-      clearInterval(hudTimer);
-      hudTimer = null;
-    }
-    if (popupTimer) {
-      clearTimeout(popupTimer);
-      popupTimer = null;
-    }
+    if (hudTimer) { clearInterval(hudTimer); hudTimer = null; }
+    if (popupTimer) { clearTimeout(popupTimer); popupTimer = null; }
   };
 
-  const getPaceMs = () => {
-    if (config.pace === 'calm') return 60000;
-    if (config.pace === 'intense') return 18000;
-    return 35000;
+  const getPaceMs = () => (config.pace === 'calm' ? 60000 : config.pace === 'intense' ? 18000 : 35000);
+
+  const getSimClock = () => {
+    const mins = 0 + Math.floor(telemetry.elapsedMs() / 60000);
+    const h = 9 + Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${h}:${String(m).padStart(2, '0')} AM`;
   };
 
   const findRelevantKb = (actionId) => {
@@ -86,43 +121,102 @@ export function mountCandidateView(container, queryParams = {}) {
     return req?.kbId || null;
   };
 
+  const removeNotifOverlay = () => {
+    document.getElementById('os-active-notif')?.remove();
+  };
+
   const showNextPopup = (manual = false) => {
     if (stage !== 'sim') return;
     if (activePopup) {
-      if (manual) showToast('Answer the current popup interruption first.', 'warn');
+      if (manual) showToast('Handle the current notification first.', 'warn');
       return;
     }
     const popups = pack.popups || [];
     if (nextPopupIdx >= popups.length) {
-      if (manual) showToast('No more interruption popups in this scenario.');
+      if (manual) showToast('No more shift alerts queued.');
       return;
     }
     activePopup = popups[nextPopupIdx++];
     telemetry.recordPopupShown(activePopup.id, activePopup.title);
-    renderPopupOverlay();
+    renderNotifOverlay();
   };
 
   const scheduleNextPopup = () => {
     if (config.modules?.popups === false) return;
     if (nextPopupIdx >= (pack.popups || []).length) return;
     if (popupTimer) clearTimeout(popupTimer);
-    popupTimer = setTimeout(() => {
-      showNextPopup(false);
-    }, getPaceMs());
+    popupTimer = setTimeout(() => showNextPopup(false), getPaceMs());
+  };
+
+  const renderNotifOverlay = () => {
+    removeNotifOverlay();
+    if (!activePopup) return;
+    const el = document.createElement('div');
+    el.id = 'os-active-notif';
+    el.className = 'os-notif-banner';
+    el.setAttribute('role', 'alertdialog');
+    el.setAttribute('aria-label', activePopup.title);
+    el.innerHTML = `
+      <div class="os-notif-head">
+        <span>${esc(activePopup.sender)}</span>
+        <span class="badge badge-warn">Alert</span>
+      </div>
+      <div class="os-notif-body">
+        <h4>${esc(activePopup.title)}</h4>
+        <p>${esc(activePopup.message)}</p>
+        <div class="stack-2">
+          ${activePopup.options.map((opt) => `
+            <button type="button" class="os-notif-action" data-popup-opt="${esc(opt.id)}">${esc(opt.label)}</button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    document.body.appendChild(el);
+    el.querySelectorAll('[data-popup-opt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const opt = activePopup.options.find((o) => o.id === btn.dataset.popupOpt);
+        if (opt) {
+          telemetry.recordClick(`popup:${opt.id}`, 'popup');
+          telemetry.recordPopupDecision(activePopup.id, activePopup.title, opt);
+          showToast(`Logged decision: ${opt.tag || 'Recorded'}`);
+        }
+        activePopup = null;
+        removeNotifOverlay();
+        updateHudStats();
+        scheduleNextPopup();
+      });
+    });
   };
 
   const updateHudStats = () => {
-    const clockEl = container.querySelector('#sim-clock');
-    const evEl = container.querySelector('#sim-ev-count');
+    const clockEl = container.querySelector('#os-elapsed');
+    const evEl = container.querySelector('#os-ev-chip');
+    const simClockEl = container.querySelector('#os-wall-clock');
     if (clockEl) clockEl.textContent = formatDuration(telemetry.elapsedMs());
-    if (evEl) evEl.textContent = `${telemetry.totalClicks} clicks · ${telemetry.events.length} ev`;
+    if (evEl) evEl.textContent = `${telemetry.totalClicks}c · ${telemetry.events.length}ev`;
+    if (simClockEl) simClockEl.textContent = getSimClock();
+  };
+
+  const openApp = (appId) => {
+    activeApp = appId;
+    telemetry.recordClick(`open:${appId}`, appId);
+    telemetry.recordAppSwitch(appId);
+    if (appId === 'kb' && selectedKbId) {
+      const art = pack.kbArticles.find((a) => a.id === selectedKbId);
+      if (art) telemetry.recordKbView(art.id, art.title);
+    }
+    if (appId === 'ops') {
+      telemetry.recordBackendInspect(opsSubTab);
+    }
+    render();
   };
 
   const startWorkday = () => {
     telemetry = new WorkdayTelemetry();
-    telemetry.recordAppSwitch('mail');
     stage = 'sim';
-    activeApp = 'mail';
+    activeApp = null; // Land directly on the OS Desktop Home Screen!
+    winPos = null;
+    isMaximized = false;
     nextPopupIdx = 0;
     activePopup = null;
     render();
@@ -133,7 +227,7 @@ export function mountCandidateView(container, queryParams = {}) {
   const finishWorkday = () => {
     stopTimers();
     activePopup = null;
-    removePopupOverlay();
+    removeNotifOverlay();
     const finalizedTelemetry = telemetry.finalize({ replies: ws.replies });
     const evaluation = evaluateCandidateRun({
       config,
@@ -156,113 +250,59 @@ export function mountCandidateView(container, queryParams = {}) {
     appendSubmission(finalSubmission, SAMPLE_SUBMISSIONS);
     stage = 'done';
     render();
-    showToast('Workday complete — telemetry dossier saved!', 'good');
+    showToast('Shift complete — telemetry dossier saved!', 'good');
   };
 
-  const removePopupOverlay = () => {
-    document.getElementById('sim-active-popup')?.remove();
-  };
-
-  const renderPopupOverlay = () => {
-    removePopupOverlay();
-    if (!activePopup) return;
-    const el = document.createElement('div');
-    el.id = 'sim-active-popup';
-    el.className = 'popup-overlay';
-    el.setAttribute('role', 'alertdialog');
-    el.setAttribute('aria-label', activePopup.title);
-    el.innerHTML = `
-      <div class="popup-head">
-        <span class="popup-head-title">Live Interruption · ${esc(activePopup.sender)}</span>
-        <span class="badge badge-warn">Priority</span>
-      </div>
-      <div class="popup-body">
-        <h4 style="font-size:0.95rem;">${esc(activePopup.title)}</h4>
-        <p class="popup-message">${esc(activePopup.message)}</p>
-        <div class="popup-actions">
-          ${activePopup.options.map((opt) => `
-            <button type="button" class="popup-action-btn" data-popup-opt="${esc(opt.id)}">${esc(opt.label)}</button>
-          `).join('')}
-        </div>
-      </div>
-    `;
-    document.body.appendChild(el);
-    el.querySelectorAll('[data-popup-opt]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const opt = activePopup.options.find((o) => o.id === btn.dataset.popupOpt);
-        if (opt) {
-          telemetry.recordClick(`popup:${opt.id}`, 'popup');
-          telemetry.recordPopupDecision(activePopup.id, activePopup.title, opt);
-          showToast(`Logged response: ${opt.tag || 'Recorded'}`);
-        }
-        activePopup = null;
-        removePopupOverlay();
-        updateHudStats();
-        scheduleNextPopup();
-      });
-    });
-  };
-
+  /* ---------------- STAGE 1: OS LOCK / SIGN-IN ---------------- */
   const renderBriefStage = () => `
-    <div class="brief-shell stack-6">
-      <div class="panel stack-5">
-        <div>
-          <div class="page-eyebrow">${esc(config.company || pack.org)} · Workday Assessment</div>
-          <h1>${esc(config.title || pack.name)}</h1>
-          <p class="page-lead">${esc(config.instructions || pack.summary)}</p>
+    <div class="os-lock-screen os-wallpaper-layer">
+      <div class="os-lock-clock">9:00</div>
+      <div class="os-lock-date">${esc(config.company || pack.org)} Workstation · RoleBench OS</div>
+      <div class="os-lock-card">
+        <div class="os-lock-badge">${esc(initials(config.company || pack.org))}</div>
+        <h1>${esc(config.title || pack.name)}</h1>
+        <p>${esc(config.instructions || pack.summary)}</p>
+        <input id="cand-name-input" class="os-lock-input" type="text" value="${esc(candidateName)}" placeholder="Enter your name to sign in…" />
+        <div class="os-lock-notice">
+          Live telemetry tracks app switches, click paths, KB searches, triage order, and typing cadence (WPM / edits) to generate your objective workflow report.
         </div>
-
-        <div class="kpi-strip">
-          <div class="kpi-cell"><div class="kpi-label">Scenario Pack</div><div class="kpi-value" style="font-size:0.98rem;font-family:var(--font-sans);margin-top:6px;">${esc(pack.name)}</div></div>
-          <div class="kpi-cell"><div class="kpi-label">Inbox &amp; Queue</div><div class="kpi-value">${pack.emails.length} / ${pack.tickets.length}</div><div class="kpi-note">emails &amp; Jira tickets</div></div>
-          <div class="kpi-cell"><div class="kpi-label">Reference Tools</div><div class="kpi-value">KB + Ops</div><div class="kpi-note">${pack.kbArticles.length} SOPs &amp; live flags</div></div>
-        </div>
-
-        <div class="telemetry-notice">
-          <strong>Transparent Telemetry Notice:</strong> Inside the simulated workplace, RoleBench tracks click paths, app switches, DeskWiki KB searches, action order, prioritization decisions, and keystroke cadence (WPM / edits) strictly to produce an objective workflow report.
-        </div>
-
-        <div class="field">
-          <label class="field-label" for="cand-name-input">Your Name (for the assessment dossier)</label>
-          <input id="cand-name-input" class="input" type="text" value="${esc(candidateName)}" placeholder="e.g., Alex Morgan" />
-        </div>
-
-        <div class="row-between" style="flex-wrap:wrap;">
-          <span class="field-hint">${parsedFromUrl ? 'Loaded from employer share link.' : 'Using active Employer Studio draft (customize anytime in Employer Studio).'}</span>
-          <button type="button" class="btn btn-primary btn-lg" id="start-assessment-btn">
-            ${config.modules?.preSim !== false && (pack.preSimQuestions || []).length ? 'Start Pre-Sim Check →' : 'Enter Workday Simulator →'}
-          </button>
-        </div>
+        <button type="button" class="os-boot-btn" id="start-assessment-btn">
+          ${config.modules?.preSim !== false && (pack.preSimQuestions || []).length ? 'Continue to Pre-Shift Check →' : 'Boot Workstation →'}
+        </button>
       </div>
     </div>
   `;
 
+  /* ---------------- STAGE 2: PRE-SIM CHECK ---------------- */
   const renderPreSimStage = () => `
-    <div class="brief-shell stack-5">
-      <div>
-        <div class="page-eyebrow">Step 1 of 2 · Quick Judgment Check</div>
-        <h1>Before your shift starts</h1>
-        <p class="page-lead">Answer these short situational checks, then jump straight into the live simulated workplace.</p>
-      </div>
-      ${(pack.preSimQuestions || []).map((q, i) => `
-        <article class="panel stack-3">
-          <h4>${i + 1}. ${esc(q.prompt)}</h4>
-          <div class="stack-2">
-            ${q.options.map((opt) => `
-              <button type="button" class="choice-card ${preSimAnswers[q.id] === opt.id ? 'is-selected' : ''}" data-presim-q="${q.id}" data-presim-opt="${opt.id}">
-                <span>${esc(opt.label)}</span>
-              </button>
-            `).join('')}
-          </div>
-        </article>
-      `).join('')}
-      <div class="row-between">
-        <button type="button" class="btn btn-secondary" id="presim-back-btn">← Back</button>
-        <button type="button" class="btn btn-primary btn-lg" id="presim-start-sim-btn">Launch Workday Simulator →</button>
+    <div class="os-presim-wrap os-wallpaper-layer">
+      <div class="os-presim-card stack-5">
+        <div>
+          <div class="page-eyebrow">Pre-Shift Orientation</div>
+          <h2>Quick Judgment Check</h2>
+          <p class="panel-subtitle">Answer these brief scenario checks, then boot straight onto your desktop home screen.</p>
+        </div>
+        ${(pack.preSimQuestions || []).map((q, i) => `
+          <article class="panel-recessed stack-3">
+            <h4>${i + 1}. ${esc(q.prompt)}</h4>
+            <div class="stack-2">
+              ${q.options.map((opt) => `
+                <button type="button" class="choice-card ${preSimAnswers[q.id] === opt.id ? 'is-selected' : ''}" data-presim-q="${q.id}" data-presim-opt="${opt.id}">
+                  <span>${esc(opt.label)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </article>
+        `).join('')}
+        <div class="row-between">
+          <button type="button" class="btn btn-secondary" id="presim-back-btn">← Lock Screen</button>
+          <button type="button" class="btn btn-primary btn-lg" id="presim-start-sim-btn">Boot OS Desktop →</button>
+        </div>
       </div>
     </div>
   `;
 
+  /* ---------------- APP WINDOW CONTENTS ---------------- */
   const renderMailApp = () => {
     const selected = ws.emails.find((e) => e.id === selectedEmailId) || ws.emails[0];
     const reply = selected ? ws.replies[selected.id] : null;
@@ -270,15 +310,15 @@ export function mountCandidateView(container, queryParams = {}) {
 
     return `
       <div class="sim-app-bar">
-        <div class="sim-app-title">WorkMail Inbox <span class="badge badge-neutral">${ws.emails.filter((e) => e.unread).length} unread</span></div>
-        <span class="field-hint">Tip: verify urgency &amp; policy in DeskWiki KB before promising refunds or timelines.</span>
+        <div class="sim-app-title">WorkMail <span class="badge badge-neutral">${ws.emails.filter((e) => e.unread).length} unread</span></div>
+        <span class="field-hint">Verify severity &amp; policy in DeskWiki before promising credits or ETAs.</span>
       </div>
       <div class="sim-split">
         <div class="sim-list-pane">
           ${ws.emails.map((em) => `
             <button type="button" class="list-item ${em.id === selected?.id ? 'is-selected' : ''} ${em.unread ? 'is-unread' : ''}" data-mail-select="${em.id}">
               <div class="list-item-top">
-                <span>${em.unread ? '<span class="unread-dot"></span>' : ''}${esc(em.tag || 'Mail')}</span>
+                <span>${esc(em.tag || 'Inbox')}</span>
                 <span class="mono">${esc(em.time)}</span>
               </div>
               <div class="list-item-title">${esc(em.subject)}</div>
@@ -289,49 +329,53 @@ export function mountCandidateView(container, queryParams = {}) {
         <div class="sim-detail-pane">
           ${selected
             ? `<div class="stack-4">
-                <div>
-                  <div class="row-between" style="flex-wrap:wrap;">
-                    <span class="badge badge-accent">${esc(selected.tag || 'Inbox')}</span>
-                    ${selected.relatedTicket ? `<button type="button" class="btn btn-soft btn-sm" data-jump-ticket="${esc(selected.relatedTicket)}">Open ${esc(selected.relatedTicket)} in Jira →</button>` : ''}
+                <div class="row-between" style="flex-wrap:wrap;">
+                  <div class="row-wrap" style="gap:10px;">
+                    <span class="avatar-circle">${esc(initials(selected.from))}</span>
+                    <div>
+                      <h4 style="font-size:1.02rem;">${esc(selected.subject)}</h4>
+                      <div class="field-hint">${esc(selected.from)} · ${esc(selected.time)}</div>
+                    </div>
                   </div>
-                  <h3 style="margin-top:8px;">${esc(selected.subject)}</h3>
-                  <p class="field-hint" style="margin-top:4px;">From: ${esc(selected.from)} · ${esc(selected.time)}</p>
+                  ${selected.relatedTicket ? `<button type="button" class="btn btn-soft btn-sm" data-jump-ticket="${esc(selected.relatedTicket)}">Open ${esc(selected.relatedTicket)} →</button>` : ''}
                 </div>
                 <div class="email-body">${esc(selected.body)}</div>
-                ${reply
-                  ? `<div class="sent-reply-box">
-                      <strong style="color:var(--status-good);">Sent Reply</strong>
-                      <p style="margin-top:4px;white-space:pre-wrap;color:var(--ink-primary);">${esc(reply.text)}</p>
-                    </div>`
-                  : ''}
+                ${reply ? `<div class="sent-reply-box"><strong style="color:var(--status-good);">Sent</strong><p style="margin-top:4px;white-space:pre-wrap;color:var(--ink-primary);">${esc(reply.text)}</p></div>` : ''}
                 <div class="field">
-                  <label class="field-label" for="email-reply-ta">${reply ? 'Send follow-up reply' : 'Compose reply (keystroke & revision tracked)'}</label>
-                  <textarea id="email-reply-ta" class="textarea" rows="4" placeholder="Write a calm, accurate, policy-aligned response…">${esc(draftText)}</textarea>
+                  <label class="field-label" for="email-reply-ta">${reply ? 'Follow-up reply' : 'Compose reply'}</label>
+                  <textarea id="email-reply-ta" class="textarea" rows="4" placeholder="Write a calm, verified response…">${esc(draftText)}</textarea>
                   <div class="row-between" style="margin-top:6px;">
-                    <span class="field-hint">Press Send when verified.</span>
+                    <span class="field-hint">Keystroke cadence &amp; revisions tracked</span>
                     <button type="button" class="btn btn-primary btn-sm" id="send-email-reply-btn">Send Reply</button>
                   </div>
                 </div>
               </div>`
-            : '<div class="empty-state"><p>Select an email to read.</p></div>'}
+            : '<div class="empty-state"><p>Select a message.</p></div>'}
         </div>
       </div>
     `;
   };
 
   const renderJiraApp = () => {
-    const selected = ws.tickets.find((t) => t.id === selectedTicketId) || ws.tickets[0];
+    const visibleTickets = ws.tickets.filter((t) => {
+      if (jiraFilter === 'URGENT') return t.priority === 'P0' || t.priority === 'P1';
+      if (jiraFilter === 'OPEN') return t.status !== 'Resolved';
+      return true;
+    });
+    const selected = visibleTickets.find((t) => t.id === selectedTicketId) || ws.tickets.find((t) => t.id === selectedTicketId) || visibleTickets[0];
     const noteDraft = selected ? (ticketNoteDrafts[selected.id] ?? selected.notes ?? '') : '';
 
     return `
       <div class="sim-app-bar">
-        <div class="sim-app-title">FlowJira Queue <span class="badge badge-neutral">${ws.tickets.length} issues</span></div>
-        <span class="field-hint">Initial ticket priorities may be misclassified — re-triage using KB policy.</span>
+        <div class="sim-app-title">FlowJira <span class="badge badge-neutral">${ws.tickets.length} tickets</span></div>
+        <div class="row-wrap">
+          ${['ALL', 'URGENT', 'OPEN'].map((f) => `<button type="button" class="btn btn-sm ${jiraFilter === f ? 'btn-primary' : 'btn-secondary'}" data-jira-filter="${f}">${f}</button>`).join('')}
+        </div>
       </div>
       <div class="sim-split">
         <div class="sim-list-pane">
-          ${ws.tickets.map((t) => `
-            <button type="button" class="list-item ${t.id === selected?.id ? 'is-selected' : ''}" data-ticket-select="${t.id}">
+          ${visibleTickets.map((t) => `
+            <button type="button" class="list-item list-item--prio-${esc(t.priority)} ${t.id === selected?.id ? 'is-selected' : ''}" data-ticket-select="${t.id}">
               <div class="list-item-top">
                 <span class="mono" style="font-weight:700;">${esc(t.id)}</span>
                 <span class="badge prio-${esc(t.priority)}">${esc(t.priority)}</span>
@@ -351,13 +395,9 @@ export function mountCandidateView(container, queryParams = {}) {
                     <span class="badge badge-neutral">${esc(selected.status)}</span>
                   </div>
                   <h3 style="margin-top:8px;">${esc(selected.title)}</h3>
-                  <p class="field-hint" style="margin-top:4px;">Reporter: ${esc(selected.reporter)}</p>
+                  <div class="field-hint" style="margin-top:3px;">Reporter: ${esc(selected.reporter)}</div>
                 </div>
-
-                <div class="panel-recessed">
-                  <p style="font-size:0.89rem;">${esc(selected.description)}</p>
-                </div>
-
+                <div class="panel-recessed"><p style="font-size:0.89rem;">${esc(selected.description)}</p></div>
                 <div class="grid-3">
                   <div class="field">
                     <label class="field-label" for="jira-prio-sel">Priority</label>
@@ -378,17 +418,16 @@ export function mountCandidateView(container, queryParams = {}) {
                     </select>
                   </div>
                 </div>
-
                 <div class="field">
-                  <label class="field-label" for="jira-note-ta">Internal Triage Note</label>
-                  <textarea id="jira-note-ta" class="textarea" rows="3" placeholder="Record evidence, KB reference, or next step…">${esc(noteDraft)}</textarea>
+                  <label class="field-label" for="jira-note-ta">Triage Note</label>
+                  <textarea id="jira-note-ta" class="textarea" rows="3" placeholder="Document findings or KB policy citation…">${esc(noteDraft)}</textarea>
                   <div class="row-between" style="margin-top:6px;">
-                    <span class="field-hint">Updates are logged immediately to telemetry.</span>
+                    <span class="field-hint">Logged to session telemetry</span>
                     <button type="button" class="btn btn-primary btn-sm" id="jira-save-note-btn">Save Note</button>
                   </div>
                 </div>
               </div>`
-            : '<div class="empty-state"><p>Select a ticket to inspect.</p></div>'}
+            : '<div class="empty-state"><p>No matching tickets.</p></div>'}
         </div>
       </div>
     `;
@@ -397,18 +436,16 @@ export function mountCandidateView(container, queryParams = {}) {
   const renderKbApp = () => {
     const q = kbQuery.trim().toLowerCase();
     const filtered = q
-      ? pack.kbArticles.filter((a) =>
-          `${a.title} ${a.category} ${a.body} ${(a.keywords || []).join(' ')}`.toLowerCase().includes(q)
-        )
+      ? pack.kbArticles.filter((a) => `${a.title} ${a.category} ${a.body} ${(a.keywords || []).join(' ')}`.toLowerCase().includes(q))
       : pack.kbArticles;
     const selected = filtered.find((a) => a.id === selectedKbId) || filtered[0];
 
     return `
       <div class="sim-app-bar">
         <div class="sim-app-title">DeskWiki Knowledge Base</div>
-        <div class="row-wrap" style="min-width:260px;">
-          <input id="kb-search-input" class="input" style="width:220px;padding:6px 10px;" type="search" value="${esc(kbQuery)}" placeholder="Search policies & runbooks…" />
-          <button type="button" class="btn btn-soft btn-sm" id="kb-search-btn">Search</button>
+        <div class="row-wrap">
+          <input id="kb-search-input" class="input" style="width:230px;padding:6px 10px;" type="search" value="${esc(kbQuery)}" placeholder="Search policies & runbooks…" />
+          <button type="button" class="btn btn-primary btn-sm" id="kb-search-btn">Search</button>
         </div>
       </div>
       <div class="sim-split">
@@ -420,22 +457,19 @@ export function mountCandidateView(container, queryParams = {}) {
                   <div class="list-item-title">${esc(a.title)}</div>
                 </button>
               `).join('')
-            : `<div class="empty-state"><p>No matching articles for "${esc(kbQuery)}".</p></div>`}
+            : `<div class="empty-state"><p>No articles match "${esc(kbQuery)}".</p></div>`}
         </div>
         <div class="sim-detail-pane">
           ${selected
-            ? `<article class="stack-3">
+            ? `<article class="stack-4">
                 <div>
                   <span class="badge badge-info">${esc(selected.category)}</span>
                   <h2 style="margin-top:8px;">${esc(selected.title)}</h2>
-                  <p class="field-hint" style="margin-top:4px;">${esc(selected.updated || '')}</p>
                 </div>
-                ${selected.policyHighlight
-                  ? `<div class="kb-policy-box"><strong>Key Policy Rule:</strong> ${esc(selected.policyHighlight)}</div>`
-                  : ''}
+                ${selected.policyHighlight ? `<div class="kb-policy-box"><strong>Policy Highlight:</strong> ${esc(selected.policyHighlight)}</div>` : ''}
                 <div class="kb-content">${esc(selected.body)}</div>
               </article>`
-            : '<div class="empty-state"><p>Select a KB article to view runbook details.</p></div>'}
+            : '<div class="empty-state"><p>Select a runbook to read.</p></div>'}
         </div>
       </div>
     `;
@@ -445,11 +479,11 @@ export function mountCandidateView(container, queryParams = {}) {
     const filteredLogs = logFilter === 'ALL' ? ws.logs : ws.logs.filter((l) => l.level === logFilter);
     return `
       <div class="sim-app-bar">
-        <div class="sim-app-title">PulseOps Backend Console</div>
+        <div class="sim-app-title">PulseOps <span class="badge" style="background:rgba(16,185,129,0.2);color:#6EE7B7;">PROD · LIVE</span></div>
         <div class="row-wrap">
-          <button type="button" class="btn btn-sm ${opsSubTab === 'accounts' ? 'btn-primary' : 'btn-secondary'}" data-ops-tab="accounts">Accounts &amp; Actions</button>
-          <button type="button" class="btn btn-sm ${opsSubTab === 'logs' ? 'btn-primary' : 'btn-secondary'}" data-ops-tab="logs">Service Logs</button>
-          <button type="button" class="btn btn-sm ${opsSubTab === 'flags' ? 'btn-primary' : 'btn-secondary'}" data-ops-tab="flags">Feature Flags</button>
+          <button type="button" class="btn btn-sm ${opsSubTab === 'accounts' ? 'btn-primary' : 'btn-dark-ghost'}" data-ops-tab="accounts">Accounts</button>
+          <button type="button" class="btn btn-sm ${opsSubTab === 'logs' ? 'btn-primary' : 'btn-dark-ghost'}" data-ops-tab="logs">Service Logs</button>
+          <button type="button" class="btn btn-sm ${opsSubTab === 'flags' ? 'btn-primary' : 'btn-dark-ghost'}" data-ops-tab="flags">Feature Flags</button>
         </div>
       </div>
       <div class="ops-pane stack-4">
@@ -459,39 +493,36 @@ export function mountCandidateView(container, queryParams = {}) {
                 <article class="ops-card stack-3">
                   <div class="row-between">
                     <div>
-                      <span class="mono" style="font-size:0.74rem;color:var(--ink-muted);">${esc(a.id)}</span>
+                      <span class="mono" style="font-size:0.72rem;color:#94A3B8;">${esc(a.id)}</span>
                       <h4>${esc(a.name)}</h4>
                     </div>
                     <span class="badge ${/degrad|block|hold|429|401|stall|threat/i.test(a.status) ? 'badge-crit' : 'badge-good'}">${esc(a.status)}</span>
                   </div>
-                  <p style="font-size:0.84rem;">${esc(a.billingNote)}</p>
-                  <div class="row-between" style="font-size:0.78rem;color:var(--ink-muted);">
-                    <span>Tier: <strong>${esc(a.tier)}</strong></span>
-                    <span>Balance: <strong class="mono">${esc(a.balanceDue)}</strong></span>
+                  <p style="font-size:0.83rem;">${esc(a.billingNote)}</p>
+                  <div class="row-between" style="font-size:0.76rem;color:#94A3B8;">
+                    <span>${esc(a.tier)}</span>
+                    <span class="mono">${esc(a.balanceDue)}</span>
                   </div>
                   <div class="row-wrap">
                     ${(a.allowedActions || []).map((act) => {
                       const done = ws.executedActions.includes(act.id);
-                      const cls = act.style === 'danger' ? 'btn-danger' : act.style === 'secondary' ? 'btn-secondary' : 'btn-primary';
-                      return `<button type="button" class="btn btn-sm ${done ? 'btn-soft' : cls}" data-ops-act="${esc(act.id)}" data-ops-label="${esc(act.label)}" ${done ? 'disabled' : ''}>${done ? '✓ ' : ''}${esc(act.label)}</button>`;
+                      const cls = act.style === 'danger' ? 'btn-danger' : act.style === 'secondary' ? 'btn-dark-ghost' : 'btn-primary';
+                      return `<button type="button" class="btn btn-sm ${done ? 'btn-dark-ghost' : cls}" data-ops-act="${esc(act.id)}" data-ops-label="${esc(act.label)}" ${done ? 'disabled' : ''}>${done ? '✓ ' : ''}${esc(act.label)}</button>`;
                     }).join('')}
                   </div>
                 </article>
               `).join('')}
             </div>`
           : ''}
-
         ${opsSubTab === 'logs'
           ? `<div class="stack-3">
               <div class="row-wrap">
-                ${['ALL', 'ERROR', 'WARN', 'INFO'].map((lvl) => `
-                  <button type="button" class="btn btn-sm ${logFilter === lvl ? 'btn-primary' : 'btn-secondary'}" data-log-filter="${lvl}">${lvl}</button>
-                `).join('')}
+                ${['ALL', 'ERROR', 'WARN', 'INFO'].map((lvl) => `<button type="button" class="btn btn-sm ${logFilter === lvl ? 'btn-primary' : 'btn-dark-ghost'}" data-log-filter="${lvl}">${lvl}</button>`).join('')}
               </div>
               <div class="log-terminal">
                 ${filteredLogs.map((l) => `
                   <div class="log-line">
-                    <span style="color:#94A3B8;">${esc(l.ts)}</span>
+                    <span style="color:#64748B;">${esc(l.ts)}</span>
                     <span class="log-lvl-${esc(l.level)}">${esc(l.level)}</span>
                     <span style="color:#E2E8F0;">${esc(l.service)}</span>
                     <span>${esc(l.msg)}</span>
@@ -500,116 +531,169 @@ export function mountCandidateView(container, queryParams = {}) {
               </div>
             </div>`
           : ''}
-
         ${opsSubTab === 'flags'
           ? `<div class="stack-3">
               ${ws.flags.map((f) => `
                 <div class="ops-card row-between" style="flex-wrap:wrap;">
                   <div>
                     <div class="row-wrap">
-                      <strong class="mono" style="font-size:0.86rem;">${esc(f.id)}</strong>
-                      <span class="badge badge-neutral">${esc(f.env || 'prod')}</span>
-                      <span class="badge ${f.enabled ? 'badge-good' : 'badge-warn'}">${f.enabled ? 'ENABLED' : 'DISABLED'}</span>
+                      <strong class="mono" style="font-size:0.86rem;color:#FFFFFF;">${esc(f.id)}</strong>
+                      <span class="badge ${f.enabled ? 'badge-good' : 'badge-warn'}">${f.enabled ? 'ON' : 'OFF'}</span>
                     </div>
-                    <div style="font-size:0.85rem;color:var(--ink-primary);margin-top:4px;">${esc(f.label)}</div>
-                    <div class="field-hint">${esc(f.note || '')}</div>
+                    <div style="font-size:0.84rem;color:#E2E8F0;margin-top:4px;">${esc(f.label)}</div>
+                    <div style="font-size:0.74rem;color:#94A3B8;">${esc(f.note || '')}</div>
                   </div>
-                  <button type="button" class="btn btn-sm ${f.enabled ? 'btn-danger' : 'btn-primary'}" data-flag-toggle="${esc(f.id)}">
-                    ${f.enabled ? 'Turn OFF' : 'Turn ON'}
-                  </button>
+                  <button type="button" class="pill-switch ${f.enabled ? 'is-on' : ''}" data-flag-toggle="${esc(f.id)}" aria-label="Toggle ${esc(f.id)}"></button>
                 </div>
               `).join('')}
             </div>`
           : ''}
-
         ${ws.auditTrail.length
-          ? `<div class="panel-recessed">
-              <div class="field-label" style="margin-bottom:6px;">Session Audit Log</div>
-              ${ws.auditTrail.slice(-6).reverse().map((line) => `<div class="mono" style="font-size:0.74rem;color:var(--ink-secondary);">${esc(line)}</div>`).join('')}
+          ? `<div class="ops-card">
+              <div class="mono" style="font-size:0.7rem;color:#94A3B8;margin-bottom:6px;">SESSION AUDIT LOG</div>
+              ${ws.auditTrail.slice(-5).reverse().map((line) => `<div class="mono" style="font-size:0.73rem;color:#6EE7B7;">${esc(line)}</div>`).join('')}
             </div>`
           : ''}
       </div>
     `;
   };
 
-  const renderBriefInSim = () => `
-    <div class="sim-app-bar"><div class="sim-app-title">Shift Brief</div></div>
-    <div class="ops-pane stack-4" style="max-width:740px;">
-      <h3>${esc(config.title || pack.name)}</h3>
+  const renderBriefApp = () => `
+    <div class="sim-detail-pane stack-4" style="max-width:740px;">
+      <h2>${esc(config.title || pack.name)}</h2>
       <p>${esc(config.instructions || pack.summary)}</p>
       <div class="panel-recessed stack-2">
-        <strong>Suggested Workflow</strong>
+        <strong>How to navigate RoleBench OS</strong>
         <ol style="margin:0;padding-left:18px;font-size:0.88rem;color:var(--ink-secondary);">
-          <li>Scan WorkMail and FlowJira to separate true outages from noisy internal requests.</li>
-          <li>Search DeskWiki KB before executing refunds, flag changes, or security actions.</li>
-          <li>Inspect PulseOps service logs &amp; accounts to confirm root cause.</li>
-          <li>Send calm, verified replies and click <strong>Finish &amp; Analyze</strong> when done.</li>
+          <li>Use the Desktop icons or bottom Dock to switch apps, or click the yellow minimize dot to return home.</li>
+          <li>Read <strong>DeskWiki</strong> policies and <strong>PulseOps</strong> logs before modifying tickets or executing actions.</li>
+          <li>Answer live Notification Banners from the top-right as they arrive.</li>
+          <li>Click <strong>Finish Shift</strong> in the top menu bar when complete.</li>
         </ol>
       </div>
     </div>
   `;
 
+  const renderNotesApp = () => `
+    <textarea id="os-scratchpad-ta" class="notepad-area" placeholder="Jot down triage hypotheses, account IDs, or timelines…">${esc(scratchpadText)}</textarea>
+  `;
+
+  /* ---------------- STAGE 3: FULL OS DESKTOP ---------------- */
   const renderSimStage = () => {
     const unreadMail = ws.emails.filter((e) => e.unread).length;
     const openTickets = ws.tickets.filter((t) => t.status !== 'Resolved').length;
+    const badges = { mail: unreadMail, jira: openTickets, kb: 0, ops: 0, brief: 0, notes: 0 };
+    const appMeta = OS_APPS.find((a) => a.id === activeApp);
+
+    const winStyle = winPos && !isMaximized ? `left:${winPos.left}px;top:${winPos.top}px;` : '';
+    const winThemeClass = activeApp === 'ops' ? 'os-window--dark' : activeApp === 'notes' ? 'os-window--notepad' : '';
 
     return `
-      <div class="sim-shell" id="sim-shell-root">
-        <div class="sim-hud">
-          <div class="sim-hud-left">
-            <span class="badge badge-warn">LIVE SIM</span>
-            <span class="sim-role-label">${esc(config.company || pack.org)} — ${esc(config.title || pack.name)}</span>
+      <div class="os-desktop-shell os-wallpaper-layer" id="os-desktop-root">
+        <div class="os-menubar">
+          <div class="os-menubar-left">
+            <strong style="letter-spacing:-0.01em;">RoleBench OS</strong>
+            <button type="button" class="os-menu-btn" id="os-go-desktop-btn">Desktop</button>
+            <span style="opacity:0.4;">|</span>
+            <span style="font-weight:700;color:#FFFFFF;">${esc(appMeta ? appMeta.label : 'Home Screen')}</span>
           </div>
-          <div class="sim-hud-right">
-            <span class="sim-hud-stat sim-hud-stat--live" id="sim-clock">${formatDuration(telemetry.elapsedMs())}</span>
-            <span class="sim-hud-stat" id="sim-ev-count">${telemetry.totalClicks} clicks · ${telemetry.events.length} ev</span>
+          <div class="os-menubar-right">
+            <span class="os-menu-chip" id="os-elapsed">${formatDuration(telemetry.elapsedMs())}</span>
+            <span class="os-menu-chip" id="os-ev-chip">${telemetry.totalClicks}c · ${telemetry.events.length}ev</span>
             ${(pack.popups || []).length && nextPopupIdx < pack.popups.length
-              ? `<button type="button" class="sim-hud-btn" id="trigger-popup-btn">Next Interruption (${pack.popups.length - nextPopupIdx})</button>`
+              ? `<button type="button" class="os-menu-btn os-menu-btn--alert" id="trigger-popup-btn">Alert (${pack.popups.length - nextPopupIdx})</button>`
               : ''}
-            <button type="button" class="sim-hud-finish" id="finish-sim-btn">Finish &amp; Analyze</button>
+            <button type="button" class="os-menu-btn os-menu-btn--finish" id="finish-sim-btn">Finish Shift</button>
+            <span class="mono" style="font-size:0.72rem;color:#F8FAFC;" id="os-wall-clock">${getSimClock()}</span>
           </div>
         </div>
 
-        <div class="sim-body">
-          <aside class="sim-dock" aria-label="Workplace applications">
-            <div class="sim-dock-label">Apps</div>
-            <button type="button" class="dock-btn ${activeApp === 'mail' ? 'is-active' : ''}" data-sim-app="mail">
-              <span class="dock-btn-name">WorkMail</span>
-              <span class="dock-count">${unreadMail}</span>
-            </button>
-            <button type="button" class="dock-btn ${activeApp === 'jira' ? 'is-active' : ''}" data-sim-app="jira">
-              <span class="dock-btn-name">FlowJira</span>
-              <span class="dock-count">${openTickets}</span>
-            </button>
-            <button type="button" class="dock-btn ${activeApp === 'kb' ? 'is-active' : ''}" data-sim-app="kb">
-              <span class="dock-btn-name">DeskWiki KB</span>
-              <span class="dock-count">${pack.kbArticles.length}</span>
-            </button>
-            <button type="button" class="dock-btn ${activeApp === 'ops' ? 'is-active' : ''}" data-sim-app="ops">
-              <span class="dock-btn-name">PulseOps</span>
-              <span class="dock-count">${ws.flags.length}</span>
-            </button>
-            <button type="button" class="dock-btn ${activeApp === 'brief' ? 'is-active' : ''}" data-sim-app="brief">
-              <span class="dock-btn-name">Shift Brief</span>
-            </button>
-            <div class="sim-dock-footer">
-              Candidate:<br /><strong style="color:#E2E8F0;">${esc(candidateName || 'Guest')}</strong><br />
-              KB read: ${telemetry.kbViewed.size}/${pack.kbArticles.length}
+        <div class="os-stage" id="os-stage">
+          <!-- OS Home Screen Icons -->
+          <div class="os-home-icons" aria-label="Desktop applications">
+            ${OS_APPS.map((app) => `
+              <button type="button" class="os-desktop-icon" data-os-open="${app.id}">
+                <span class="os-squircle" style="background:${app.grad};">
+                  ${renderAppIconSvg(app.id, 32)}
+                  ${badges[app.id] > 0 ? `<span class="os-icon-badge">${badges[app.id]}</span>` : ''}
+                </span>
+                <span class="os-icon-label">${esc(app.label)}</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Desktop Glance Widgets -->
+          <aside class="os-widgets-col" aria-label="Desktop widgets">
+            <div class="os-widget">
+              <div class="os-widget-title">Shift Queue · ${esc(config.company || pack.org)}</div>
+              <div class="stack-2">
+                ${ws.tickets.slice(0, 3).map((t) => `
+                  <button type="button" class="os-widget-ticket" data-widget-ticket="${esc(t.id)}">
+                    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong>${esc(t.id)}</strong> ${esc(t.title)}</span>
+                    <span class="badge prio-${esc(t.priority)}">${esc(t.priority)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="os-widget">
+              <div class="os-widget-title">Workstation Activity</div>
+              <div class="os-widget-stats">
+                <div class="os-widget-stat-box"><strong>${telemetry.kbViewed.size}/${pack.kbArticles.length}</strong><span>KB read</span></div>
+                <div class="os-widget-stat-box"><strong>${ws.executedActions.length}</strong><span>Ops actions</span></div>
+              </div>
             </div>
           </aside>
 
-          <section class="sim-main">
-            ${activeApp === 'mail' ? renderMailApp() : ''}
-            ${activeApp === 'jira' ? renderJiraApp() : ''}
-            ${activeApp === 'kb' ? renderKbApp() : ''}
-            ${activeApp === 'ops' ? renderOpsApp() : ''}
-            ${activeApp === 'brief' ? renderBriefInSim() : ''}
-          </section>
+          <!-- Floating Active App Window -->
+          ${activeApp
+            ? `<section class="os-window ${winThemeClass} ${isMaximized ? 'is-maximized' : ''} ${winPos && !isMaximized ? 'is-custom-pos' : ''}" id="os-active-win" style="${winStyle}" aria-label="${esc(appMeta?.label || activeApp)} window">
+                <div class="os-titlebar" id="os-win-titlebar">
+                  <div class="os-traffic">
+                    <button type="button" class="os-dot os-dot--close" id="os-win-close" title="Close to Desktop" aria-label="Close window"></button>
+                    <button type="button" class="os-dot os-dot--min" id="os-win-min" title="Minimize to Desktop" aria-label="Minimize window"></button>
+                    <button type="button" class="os-dot os-dot--max" id="os-win-max" title="Toggle Maximize" aria-label="Maximize window"></button>
+                  </div>
+                  <div class="os-titlebar-name">${esc(appMeta?.label || activeApp)}</div>
+                  <div style="width:48px;"></div>
+                </div>
+                <div class="os-window-body">
+                  ${activeApp === 'mail' ? renderMailApp() : ''}
+                  ${activeApp === 'jira' ? renderJiraApp() : ''}
+                  ${activeApp === 'kb' ? renderKbApp() : ''}
+                  ${activeApp === 'ops' ? renderOpsApp() : ''}
+                  ${activeApp === 'brief' ? renderBriefApp() : ''}
+                  ${activeApp === 'notes' ? renderNotesApp() : ''}
+                </div>
+              </section>`
+            : ''}
+
+          <!-- Bottom Frosted-Glass OS Dock -->
+          <div class="os-dock-wrap">
+            <nav class="os-dock" aria-label="Application Dock">
+              <button type="button" class="os-dock-item ${activeApp === null ? 'is-active' : ''}" id="dock-home-btn" title="Desktop Home">
+                <span class="os-squircle os-squircle--sm" style="background:linear-gradient(145deg,#475569,#1E293B);">
+                  ${renderAppIconSvg('home', 22)}
+                </span>
+                <span class="os-dock-dot"></span>
+              </button>
+              <span class="os-dock-divider"></span>
+              ${OS_APPS.map((app) => `
+                <button type="button" class="os-dock-item ${activeApp === app.id ? 'is-active' : ''}" data-os-open="${app.id}" title="${esc(app.label)}">
+                  <span class="os-squircle os-squircle--sm" style="background:${app.grad};">
+                    ${renderAppIconSvg(app.id, 22)}
+                    ${badges[app.id] > 0 ? `<span class="os-icon-badge" style="min-width:17px;height:17px;font-size:0.6rem;top:-4px;right:-4px;">${badges[app.id]}</span>` : ''}
+                  </span>
+                  <span class="os-dock-dot"></span>
+                </button>
+              `).join('')}
+            </nav>
+          </div>
         </div>
       </div>
     `;
   };
 
+  /* ---------------- STAGE 4: COMPLETE DOSSIER ---------------- */
   const renderDoneStage = () => {
     const sub = finalSubmission;
     const ev = sub.evaluation;
@@ -619,69 +703,58 @@ export function mountCandidateView(container, queryParams = {}) {
 
     return `
       <div class="page-shell stack-6">
-        <div class="page-intro">
-          <div class="page-intro-copy">
-            <div class="page-eyebrow">Assessment Complete · Telemetry Report</div>
+        <section class="hero-band">
+          <div>
+            <div class="page-eyebrow">Shift Complete · Telemetry Report</div>
             <h1>${esc(sub.candidateName)} — ${ev.overallScore}/100 (${esc(ev.band)})</h1>
-            <p class="page-lead">Your session has been recorded locally inside Employer Studio → Candidate Telemetry. Share the portable Result Token below to send this dossier to any device.</p>
+            <p>Saved automatically to Employer Studio → Candidate Telemetry. Copy the Result Token to share this dossier across devices.</p>
           </div>
           <div class="page-intro-actions">
-            <button type="button" class="btn btn-primary btn-sm" id="copy-result-token-btn">Copy Result Token</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="download-result-json-btn">Download JSON</button>
-            <a href="#/admin?tab=submissions&sub=${encodeURIComponent(sub.id)}" class="btn btn-soft btn-sm">Open in Employer Studio →</a>
+            <button type="button" class="btn btn-light btn-sm" id="copy-result-token-btn">Copy Result Token</button>
+            <button type="button" class="btn btn-dark-ghost btn-sm" id="download-result-json-btn">Download JSON</button>
+            <a href="#/admin?tab=submissions&sub=${encodeURIComponent(sub.id)}" class="btn btn-primary btn-sm">Open in Employer Studio →</a>
           </div>
-        </div>
+        </section>
 
         <div class="kpi-strip">
           <div class="kpi-cell"><div class="kpi-label">Overall Score</div><div class="kpi-value">${ev.overallScore}</div><div class="kpi-note">${esc(ev.band)}</div></div>
           <div class="kpi-cell"><div class="kpi-label">Duration</div><div class="kpi-value">${formatDuration(tel.durationMs)}</div></div>
           <div class="kpi-cell"><div class="kpi-label">Clicks→Action</div><div class="kpi-value">${tel.clicksToFirstAction}</div><div class="kpi-note">Total clicks: ${tel.totalClicks}</div></div>
-          <div class="kpi-cell"><div class="kpi-label">Research First</div><div class="kpi-value">${tel.researchBeforeActionPct}%</div><div class="kpi-note">${tel.kbViewed.length} KB articles read</div></div>
-          <div class="kpi-cell"><div class="kpi-label">Typing Pace</div><div class="kpi-value">${tel.typing.wpm} <span style="font-size:0.75rem;">WPM</span></div><div class="kpi-note">Backspace: ${Math.round((tel.typing.backspaceRatio || 0) * 100)}%</div></div>
+          <div class="kpi-cell"><div class="kpi-label">Research First</div><div class="kpi-value">${tel.researchBeforeActionPct}%</div><div class="kpi-note">${tel.kbViewed.length} KB read · ${tel.appSwitches} switches</div></div>
+          <div class="kpi-cell"><div class="kpi-label">Typing Pace</div><div class="kpi-value">${tel.typing.wpm} <span style="font-size:0.72rem;">WPM</span></div><div class="kpi-note">Backspace: ${Math.round((tel.typing.backspaceRatio || 0) * 100)}%</div></div>
         </div>
 
         <div class="grid-2">
           <section class="panel stack-3">
             <h3>Competency Scorecard</h3>
             ${renderHorizontalBars([
-              { label: 'Prioritization & Triage', value: cats.prioritization, color: '#1D4ED8' },
-              { label: 'Policy & Resolution', value: cats.resolution, color: '#16654E' },
+              { label: 'Prioritization & Triage', value: cats.prioritization, color: '#1849C6' },
+              { label: 'Policy & Resolution', value: cats.resolution, color: '#0F5C47' },
               { label: 'Research Before Action', value: cats.research, color: '#0369A1' },
-              { label: 'Clicks & Flow Efficiency', value: cats.efficiency, color: '#B45309' },
+              { label: 'Clicks & Flow Efficiency', value: cats.efficiency, color: '#C2590A' },
               { label: 'Communication Quality', value: cats.communication, color: '#334155' },
-              ...(cats.preSim !== null ? [{ label: 'Pre-Sim Fit Check', value: cats.preSim, color: '#475569' }] : []),
+              ...(cats.preSim !== null ? [{ label: 'Pre-Shift Check', value: cats.preSim, color: '#475569' }] : []),
             ])}
           </section>
-
           <section class="panel stack-3">
-            <h3>Key Observations</h3>
+            <h3>Observed Workflow Signals</h3>
             <div>
               <div class="field-label" style="color:var(--status-good);margin-bottom:4px;">Strengths</div>
-              <ul style="margin:0;padding-left:18px;font-size:0.86rem;color:var(--ink-secondary);">
-                ${ev.strengths.map((s) => `<li>${esc(s)}</li>`).join('')}
-              </ul>
+              <ul style="margin:0;padding-left:18px;font-size:0.86rem;color:var(--ink-secondary);">${ev.strengths.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
             </div>
             ${ev.watchouts.length
-              ? `<div>
-                  <div class="field-label" style="color:var(--status-warn);margin-bottom:4px;">Areas to Probe in Interview</div>
-                  <ul style="margin:0;padding-left:18px;font-size:0.86rem;color:var(--ink-secondary);">
-                    ${ev.watchouts.map((s) => `<li>${esc(s)}</li>`).join('')}
-                  </ul>
-                </div>`
+              ? `<div><div class="field-label" style="color:var(--status-warn);margin-bottom:4px;">Areas to Probe</div><ul style="margin:0;padding-left:18px;font-size:0.86rem;color:var(--ink-secondary);">${ev.watchouts.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>`
               : ''}
           </section>
         </div>
 
         <section class="panel stack-3">
-          <h3>Your Click-Path Timeline</h3>
+          <h3>Click-Path Flow</h3>
           ${renderClickPathTimeline(tel.events)}
         </section>
 
         <section class="panel stack-2">
-          <div class="row-between">
-            <h4>Portable Result Token</h4>
-            <span class="badge badge-neutral">Cross-device shareable</span>
-          </div>
+          <div class="row-between"><h4>Portable Result Token</h4><span class="badge badge-neutral">Cross-device</span></div>
           <div class="link-output-box">${esc(token)}</div>
         </section>
       </div>
@@ -693,7 +766,6 @@ export function mountCandidateView(container, queryParams = {}) {
     else if (stage === 'presim') container.innerHTML = renderPreSimStage();
     else if (stage === 'sim') container.innerHTML = renderSimStage();
     else container.innerHTML = renderDoneStage();
-
     bindEvents();
   };
 
@@ -704,37 +776,53 @@ export function mountCandidateView(container, queryParams = {}) {
     el.addEventListener('paste', () => telemetry.recordPaste(composerId));
   };
 
+  const bindWindowDrag = () => {
+    const bar = container.querySelector('#os-win-titlebar');
+    const win = container.querySelector('#os-active-win');
+    const stageEl = container.querySelector('#os-stage');
+    if (!bar || !win || !stageEl) return;
+
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button') || isMaximized) return;
+      const winRect = win.getBoundingClientRect();
+      const stageRect = stageEl.getBoundingClientRect();
+      const offsetX = e.clientX - winRect.left;
+      const offsetY = e.clientY - winRect.top;
+      win.classList.add('is-custom-pos');
+
+      const onMove = (ev) => {
+        const left = Math.max(0, Math.min(stageRect.width - 220, ev.clientX - stageRect.left - offsetX));
+        const top = Math.max(0, Math.min(stageRect.height - 120, ev.clientY - stageRect.top - offsetY));
+        winPos = { left, top };
+        win.style.left = `${left}px`;
+        win.style.top = `${top}px`;
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+  };
+
   const bindEvents = () => {
     if (stage === 'brief') {
-      container.querySelector('#cand-name-input')?.addEventListener('input', (e) => {
-        candidateName = e.target.value;
-      });
+      container.querySelector('#cand-name-input')?.addEventListener('input', (e) => { candidateName = e.target.value; });
       container.querySelector('#start-assessment-btn')?.addEventListener('click', () => {
         if (!candidateName.trim()) candidateName = 'Candidate Demo';
-        if (config.modules?.preSim !== false && (pack.preSimQuestions || []).length) {
-          stage = 'presim';
-          render();
-        } else {
-          startWorkday();
-        }
+        if (config.modules?.preSim !== false && (pack.preSimQuestions || []).length) { stage = 'presim'; render(); }
+        else startWorkday();
       });
       return;
     }
 
     if (stage === 'presim') {
       container.querySelectorAll('[data-presim-q]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          preSimAnswers[btn.dataset.presimQ] = btn.dataset.presimOpt;
-          render();
-        });
+        btn.addEventListener('click', () => { preSimAnswers[btn.dataset.presimQ] = btn.dataset.presimOpt; render(); });
       });
-      container.querySelector('#presim-back-btn')?.addEventListener('click', () => {
-        stage = 'brief';
-        render();
-      });
-      container.querySelector('#presim-start-sim-btn')?.addEventListener('click', () => {
-        startWorkday();
-      });
+      container.querySelector('#presim-back-btn')?.addEventListener('click', () => { stage = 'brief'; render(); });
+      container.querySelector('#presim-start-sim-btn')?.addEventListener('click', startWorkday);
       return;
     }
 
@@ -749,27 +837,36 @@ export function mountCandidateView(container, queryParams = {}) {
       return;
     }
 
-    // SIM stage bindings
+    // OS Menubar / Desktop / Dock
     container.querySelector('#finish-sim-btn')?.addEventListener('click', finishWorkday);
     container.querySelector('#trigger-popup-btn')?.addEventListener('click', () => {
-      telemetry.recordClick('trigger_popup', activeApp);
+      telemetry.recordClick('trigger_alert', activeApp || 'desktop');
       showNextPopup(true);
     });
-
-    container.querySelectorAll('[data-sim-app]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const next = btn.dataset.simApp;
-        telemetry.recordClick(`dock:${next}`, next);
-        telemetry.recordAppSwitch(next);
-        activeApp = next;
-        if (next === 'kb' && selectedKbId) {
-          const art = pack.kbArticles.find((a) => a.id === selectedKbId);
-          if (art) telemetry.recordKbView(art.id, art.title);
-        }
-        if (next === 'ops') {
-          telemetry.recordBackendInspect(opsSubTab);
-        }
+    const goDesktop = () => {
+      if (activeApp !== null) {
+        telemetry.recordClick('desktop_home', 'desktop');
+        activeApp = null;
         render();
+      }
+    };
+    container.querySelector('#os-go-desktop-btn')?.addEventListener('click', goDesktop);
+    container.querySelector('#dock-home-btn')?.addEventListener('click', goDesktop);
+    container.querySelector('#os-win-close')?.addEventListener('click', goDesktop);
+    container.querySelector('#os-win-min')?.addEventListener('click', goDesktop);
+    container.querySelector('#os-win-max')?.addEventListener('click', () => {
+      isMaximized = !isMaximized;
+      render();
+    });
+    bindWindowDrag();
+
+    container.querySelectorAll('[data-os-open]').forEach((btn) => {
+      btn.addEventListener('click', () => openApp(btn.dataset.osOpen));
+    });
+    container.querySelectorAll('[data-widget-ticket]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedTicketId = btn.dataset.widgetTicket;
+        openApp('jira');
       });
     });
 
@@ -786,10 +883,7 @@ export function mountCandidateView(container, queryParams = {}) {
     container.querySelectorAll('[data-jump-ticket]').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectedTicketId = btn.dataset.jumpTicket;
-        telemetry.recordClick(`jump_ticket:${selectedTicketId}`, 'jira');
-        telemetry.recordAppSwitch('jira');
-        activeApp = 'jira';
-        render();
+        openApp('jira');
       });
     });
     bindComposerTracking('#email-reply-ta', `mail-${selectedEmailId}`);
@@ -799,10 +893,7 @@ export function mountCandidateView(container, queryParams = {}) {
     container.querySelector('#send-email-reply-btn')?.addEventListener('click', () => {
       const em = ws.emails.find((e) => e.id === selectedEmailId);
       const text = (emailDrafts[selectedEmailId] || '').trim();
-      if (!em || !text) {
-        showToast('Write a reply message before sending.', 'warn');
-        return;
-      }
+      if (!em || !text) { showToast('Write a reply before sending.', 'warn'); return; }
       ws.replies[em.id] = { emailId: em.id, to: em.from, text, sentAt: new Date().toISOString() };
       emailDrafts[em.id] = '';
       telemetry.recordClick(`send_reply:${em.id}`, 'mail');
@@ -812,6 +903,9 @@ export function mountCandidateView(container, queryParams = {}) {
     });
 
     // Jira
+    container.querySelectorAll('[data-jira-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => { jiraFilter = btn.dataset.jiraFilter; render(); });
+    });
     container.querySelectorAll('[data-ticket-select]').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectedTicketId = btn.dataset.ticketSelect;
@@ -825,7 +919,7 @@ export function mountCandidateView(container, queryParams = {}) {
         currentTicket.priority = e.target.value;
         telemetry.recordClick(`prio:${currentTicket.id}:${e.target.value}`, 'jira');
         telemetry.recordTicketUpdate(currentTicket.id, `priority → ${e.target.value}`);
-        showToast(`${currentTicket.id} priority set to ${e.target.value}`);
+        showToast(`${currentTicket.id} → ${e.target.value}`);
         render();
       });
       container.querySelector('#jira-status-sel')?.addEventListener('change', (e) => {
@@ -848,7 +942,7 @@ export function mountCandidateView(container, queryParams = {}) {
         currentTicket.notes = ticketNoteDrafts[currentTicket.id] || '';
         telemetry.recordClick(`note:${currentTicket.id}`, 'jira');
         telemetry.recordTicketUpdate(currentTicket.id, 'saved triage note');
-        showToast('Ticket note saved.', 'good');
+        showToast('Note saved.', 'good');
       });
     }
 
@@ -866,9 +960,7 @@ export function mountCandidateView(container, queryParams = {}) {
       render();
     };
     container.querySelector('#kb-search-btn')?.addEventListener('click', runKbSearch);
-    container.querySelector('#kb-search-input')?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') runKbSearch();
-    });
+    container.querySelector('#kb-search-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') runKbSearch(); });
     container.querySelectorAll('[data-kb-select]').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectedKbId = btn.dataset.kbSelect;
@@ -879,7 +971,7 @@ export function mountCandidateView(container, queryParams = {}) {
       });
     });
 
-    // Ops Console
+    // Ops
     container.querySelectorAll('[data-ops-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         opsSubTab = btn.dataset.opsTab;
@@ -919,16 +1011,21 @@ export function mountCandidateView(container, queryParams = {}) {
         ws.auditTrail.push(`${formatDuration(telemetry.elapsedMs())} · FLAG · ${fid} → ${flag.enabled ? 'ON' : 'OFF'}`);
         telemetry.recordClick(`flag:${fid}`, 'ops');
         telemetry.recordFlagToggle(fid, flag.enabled, findRelevantKb(fid));
-        showToast(`${fid} turned ${flag.enabled ? 'ON' : 'OFF'}`, flag.enabled ? 'default' : 'warn');
+        showToast(`${fid} → ${flag.enabled ? 'ON' : 'OFF'}`, flag.enabled ? 'default' : 'warn');
         render();
       });
+    });
+
+    // Scratchpad
+    bindComposerTracking('#os-scratchpad-ta', 'os-scratchpad');
+    container.querySelector('#os-scratchpad-ta')?.addEventListener('input', (e) => {
+      scratchpadText = e.target.value;
     });
   };
 
   render();
-
   return () => {
     stopTimers();
-    removePopupOverlay();
+    removeNotifOverlay();
   };
 }

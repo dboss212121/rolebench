@@ -11,9 +11,10 @@ export function esc(str) {
     .replace(/'/g, '&#39;');
 }
 
-export function showToast(message, variant = 'default', durationMs = 2800) {
+export function showToast(message, variant = 'default', durationMs = 2400) {
   const region = document.getElementById('toast-region');
   if (!region) return;
+  region.innerHTML = '';
   const el = document.createElement('div');
   el.className = `toast ${variant !== 'default' ? `toast--${variant}` : ''}`;
   el.textContent = message;

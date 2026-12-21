@@ -1,35 +1,37 @@
 :root {
-  /* Core neutrals — Swiss-industrial warm paper palette */
-  --bg-canvas: #F6F5F1;
+  /* Rich warm stone & deep ink palette */
+  --bg-canvas: #F2EFE9;
   --bg-surface: #FFFFFF;
-  --bg-surface-alt: #FAF9F6;
-  --bg-recessed: #ECEAE3;
-  --bg-recessed-strong: #E1DED4;
+  --bg-surface-alt: #F8F6F2;
+  --bg-recessed: #E7E3DA;
+  --bg-recessed-strong: #DAD4C8;
+  --bg-ink: #12171E;
+  --bg-ink-soft: #1B232E;
 
-  --ink-primary: #161B22;
-  --ink-secondary: #4E5968;
-  --ink-muted: #768291;
-  --ink-inverse: #FFFFFF;
+  --ink-primary: #14181F;
+  --ink-secondary: #434E5E;
+  --ink-muted: #6C7787;
+  --ink-inverse: #F8F7F4;
 
-  --border-subtle: rgba(22, 27, 34, 0.09);
-  --border-default: rgba(22, 27, 34, 0.14);
-  --border-strong: rgba(22, 27, 34, 0.24);
+  --border-subtle: rgba(20, 24, 31, 0.08);
+  --border-default: rgba(20, 24, 31, 0.13);
+  --border-strong: rgba(20, 24, 31, 0.24);
 
-  /* Mode accent colors */
-  --seeker-accent: #16654E;
-  --seeker-accent-hover: #11523F;
-  --seeker-soft: #E9F5F0;
-  --seeker-border: rgba(22, 101, 78, 0.24);
+  /* Mode accents */
+  --seeker-accent: #0F5C47;
+  --seeker-accent-hover: #0B4636;
+  --seeker-soft: #E4F2ED;
+  --seeker-border: rgba(15, 92, 71, 0.28);
 
-  --admin-accent: #1D4ED8;
-  --admin-accent-hover: #1E40AF;
-  --admin-soft: #EDF3FF;
-  --admin-border: rgba(29, 78, 216, 0.24);
+  --admin-accent: #1849C6;
+  --admin-accent-hover: #123AA0;
+  --admin-soft: #E8EFFD;
+  --admin-border: rgba(24, 73, 198, 0.28);
 
-  --take-accent: #B45309;
-  --take-accent-hover: #92400E;
-  --take-soft: #FEF6EA;
-  --take-border: rgba(180, 83, 9, 0.26);
+  --take-accent: #C2590A;
+  --take-accent-hover: #9C4607;
+  --take-soft: #FDF1E6;
+  --take-border: rgba(194, 89, 10, 0.30);
 
   /* Active accent (swapped via body[data-mode]) */
   --accent: var(--seeker-accent);
@@ -39,27 +41,36 @@
 
   /* Semantic statuses */
   --status-good: #15803D;
-  --status-good-soft: #ECFDF3;
+  --status-good-soft: #E8F9EE;
   --status-warn: #B45309;
-  --status-warn-soft: #FFF7ED;
+  --status-warn-soft: #FFF4E5;
   --status-crit: #B91C1C;
-  --status-crit-soft: #FEF2F2;
+  --status-crit-soft: #FDECEC;
   --status-info: #0369A1;
-  --status-info-soft: #F0F9FF;
+  --status-info-soft: #E8F4FC;
+
+  /* Game palette (distinct, energetic, daylight-crisp) */
+  --g-teal: #0D6E5C;
+  --g-coral: #D14E37;
+  --g-cobalt: #1D4ED8;
+  --g-amber: #B96B08;
+  --g-slate: #243040;
+  --g-moss: #3F6F3D;
 
   /* Typography */
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-ui: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-serif: 'Newsreader', Georgia, serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Type scale */
-  --text-xs: 0.75rem;
+  --text-xs: 0.74rem;
   --text-sm: 0.84rem;
   --text-base: 0.94rem;
   --text-md: 1.05rem;
-  --text-lg: 1.25rem;
-  --text-xl: 1.55rem;
-  --text-2xl: 2.15rem;
+  --text-lg: 1.24rem;
+  --text-xl: 1.56rem;
+  --text-2xl: 2.3rem;
 
   /* Spacing */
   --space-1: 0.25rem;
@@ -73,21 +84,22 @@
   --space-12: 3rem;
 
   /* Radii */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
   --radius-pill: 999px;
 
-  /* Elevation — subtle, layered */
-  --shadow-xs: 0 1px 2px rgba(22, 27, 34, 0.04);
-  --shadow-sm: 0 2px 6px rgba(22, 27, 34, 0.05), 0 1px 2px rgba(22, 27, 34, 0.03);
-  --shadow-md: 0 8px 24px rgba(22, 27, 34, 0.07), 0 2px 6px rgba(22, 27, 34, 0.04);
-  --shadow-lg: 0 18px 48px rgba(22, 27, 34, 0.14), 0 4px 12px rgba(22, 27, 34, 0.06);
+  /* Tactile elevation */
+  --shadow-xs: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 1px 2px rgba(20, 24, 31, 0.06);
+  --shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 3px 10px rgba(20, 24, 31, 0.07), 0 1px 2px rgba(20, 24, 31, 0.05);
+  --shadow-md: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 12px 30px rgba(20, 24, 31, 0.09), 0 2px 6px rgba(20, 24, 31, 0.05);
+  --shadow-lg: 0 24px 64px rgba(10, 14, 22, 0.28), 0 6px 18px rgba(10, 14, 22, 0.16);
+  --shadow-tactile: 0 3px 0 rgba(20, 24, 31, 0.14);
 
   /* Layout */
-  --header-h: 60px;
-  --container-max: 1240px;
+  --header-h: 54px;
+  --container-max: 1260px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 

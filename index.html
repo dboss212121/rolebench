@@ -3,20 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>RoleBench — Career Discovery &amp; Workday Simulation Platform</title>
+    <title>RoleBench — Cognitive Arcade, Employer Studio &amp; OS Workday Simulator</title>
     <meta
       name="description"
-      content="Discover roles you enjoy vs. excel at, build custom hiring assessments with shareable candidate links, and evaluate real prioritization, research, and execution inside an interactive workday simulator."
+      content="Discover work you enjoy through word, number, and spatial games, build custom hiring assessments with shareable links, and evaluate real prioritization inside an authentic desktop OS workday simulator."
     />
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%2316654E'/%3E%3Crect x='4' y='4' width='7' height='7' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='13' y='4' width='7' height='7' rx='1.5' fill='%23FFFFFF' opacity='.4'/%3E%3Crect x='4' y='13' width='7' height='7' rx='1.5' fill='%23FFFFFF' opacity='.6'/%3E%3Crect x='13' y='13' width='7' height='7' rx='1.5' fill='%23FFFFFF'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230F4C3A'/%3E%3Crect x='4' y='4' width='7' height='7' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='13' y='4' width='7' height='7' rx='1.5' fill='%23FFFFFF' opacity='.4'/%3E%3Crect x='4' y='13' width='7' height='7' rx='1.5' fill='%23FFFFFF' opacity='.6'/%3E%3Crect x='13' y='13' width='7' height='7' rx='1.5' fill='%23FFFFFF'/%3E%3C/svg%3E"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./css/tokens.css" />
@@ -30,36 +30,47 @@
       <div class="site-header-inner">
         <a href="#/seeker" class="brand" id="brand-home" aria-label="RoleBench Home">
           <span class="brand-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-              <rect x="2" y="2" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.95" />
-              <rect x="11" y="2" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.38" />
-              <rect x="2" y="11" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.58" />
-              <rect x="11" y="11" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.95" />
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+              <rect x="2" y="2" width="7" height="7" rx="1.8" fill="currentColor" opacity="0.96" />
+              <rect x="11" y="2" width="7" height="7" rx="1.8" fill="currentColor" opacity="0.38" />
+              <rect x="2" y="11" width="7" height="7" rx="1.8" fill="currentColor" opacity="0.58" />
+              <rect x="11" y="11" width="7" height="7" rx="1.8" fill="currentColor" opacity="0.96" />
             </svg>
           </span>
           <span class="brand-text">
             <strong>RoleBench</strong>
-            <span class="brand-sub" id="brand-sub">Career Discovery Lab</span>
+            <span class="brand-sub" id="brand-sub">Cognitive Arcade</span>
           </span>
         </a>
 
         <nav class="mode-switcher" aria-label="Workspace mode">
           <a href="#/seeker" class="mode-tab" data-route="seeker" id="nav-seeker">
-            <span class="mode-dot mode-dot--seeker" aria-hidden="true"></span>
+            <svg class="mode-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
             <span class="mode-label">Job Seeker</span>
           </a>
           <a href="#/admin" class="mode-tab" data-route="admin" id="nav-admin">
-            <span class="mode-dot mode-dot--admin" aria-hidden="true"></span>
+            <svg class="mode-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
             <span class="mode-label">Employer Studio</span>
           </a>
           <a href="#/take" class="mode-tab" data-route="take" id="nav-take">
-            <span class="mode-dot mode-dot--take" aria-hidden="true"></span>
-            <span class="mode-label">Candidate Sim</span>
+            <svg class="mode-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+            </svg>
+            <span class="mode-label">Candidate OS</span>
           </a>
         </nav>
 
         <div class="header-context" id="header-context">
-          <span class="header-context-pill" id="header-context-text">Standalone discovery</span>
+          <span class="header-context-pill" id="header-context-text">Playable discovery</span>
         </div>
       </div>
     </header>

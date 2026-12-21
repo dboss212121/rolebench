@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   classifyQuadrant,
-  evaluateDependencyPuzzle,
-  evaluateAllocatorPuzzle,
-  evaluateMicroWrite,
+  evaluateArithmeticTokens,
+  traceCircuit,
+  evaluateCipherGuess,
   evaluateSeekerProfile,
 } from '../js/engines/seekerEngine.js';
+import { CIRCUIT_LEVELS } from '../js/data/seekerGames.js';
 import { SAMPLE_SEEKER_ANSWERS } from '../js/data/seekerData.js';
 
 test('classifyQuadrant respects enjoyment and aptitude thresholds', () => {
@@ -16,42 +17,47 @@ test('classifyQuadrant respects enjoyment and aptitude thresholds', () => {
   assert.equal(classifyQuadrant(30, 40).key, 'avoid');
 });
 
-test('evaluateDependencyPuzzle validates prerequisite ordering', () => {
-  assert.equal(evaluateDependencyPuzzle(['A', 'B', 'D', 'C', 'E']).solved, true);
-  assert.equal(evaluateDependencyPuzzle(['A', 'D', 'B', 'C', 'E']).solved, true);
-  const bad = evaluateDependencyPuzzle(['E', 'C', 'B', 'D', 'A']);
-  assert.equal(bad.solved, false);
-  assert.ok(bad.score < 50);
-  assert.equal(evaluateDependencyPuzzle(['A', 'B']).complete, false);
+test('evaluateArithmeticTokens evaluates precedence safely without eval', () => {
+  assert.equal(evaluateArithmeticTokens([8, '×', 25, '+', 4]), 204);
+  assert.equal(evaluateArithmeticTokens([4, '+', 8, '×', 25]), 204);
+  assert.equal(evaluateArithmeticTokens([12, '×', 7, '−', 9]), 75);
+  assert.equal(evaluateArithmeticTokens([9, '×', 7, '+', 12]), 75);
+  assert.equal(evaluateArithmeticTokens([10, '÷', 0]), null);
+  assert.equal(evaluateArithmeticTokens([10, '+']), null);
+  assert.equal(evaluateArithmeticTokens(['bad', '+', 2]), null);
 });
 
-test('evaluateAllocatorPuzzle checks total = 100 and minimum constraints', () => {
-  assert.equal(evaluateAllocatorPuzzle({ reliability: 35, growth: 25, support: 20, security: 20 }).valid, true);
-  const badMin = evaluateAllocatorPuzzle({ reliability: 20, growth: 40, support: 25, security: 15 });
-  assert.equal(badMin.valid, false);
-  assert.equal(badMin.total, 100);
-  const badSum = evaluateAllocatorPuzzle({ reliability: 30, growth: 20, support: 10, security: 15 });
-  assert.equal(badSum.valid, false);
-  assert.equal(badSum.total, 75);
+test('traceCircuit verifies both CircuitRoute levels start scrambled and solve cleanly', () => {
+  for (const lvl of CIRCUIT_LEVELS) {
+    const start = traceCircuit(lvl.grid);
+    assert.equal(start.solved, false, `${lvl.id} should start unsolved`);
+
+    const solvedGrid = JSON.parse(JSON.stringify(lvl.grid));
+    for (const [key, rot] of Object.entries(lvl.solutionRots)) {
+      const [r, c] = key.split(',').map(Number);
+      solvedGrid[r][c].rot = rot;
+    }
+    const end = traceCircuit(solvedGrid);
+    assert.equal(end.solved, true, `${lvl.id} should solve with solutionRots`);
+    assert.equal(end.relaysPowered, end.relaysTotal);
+    assert.equal(end.targetPowered, true);
+  }
 });
 
-test('evaluateMicroWrite rewards empathy, mitigation, and clear update timing', () => {
-  const strong = evaluateMicroWrite(
-    'Hi Elena, sorry for the impact from the SSO outage. We rolled back the change and logins are recovering. Next update in 20 minutes.'
-  );
-  const weak = evaluateMicroWrite('Looking into it.');
-  assert.ok(strong >= 85);
-  assert.ok(weak < 55);
+test('evaluateCipherGuess handles exact, present, and duplicate letters accurately', () => {
+  assert.deepEqual(evaluateCipherGuess('SCALE', 'SCALE'), ['exact', 'exact', 'exact', 'exact', 'exact']);
+  assert.deepEqual(evaluateCipherGuess('SSXXX', 'SCALE'), ['exact', 'absent', 'absent', 'absent', 'absent']);
+  assert.deepEqual(evaluateCipherGuess('EELSC', 'SCALE'), ['present', 'absent', 'present', 'present', 'present']);
+  assert.deepEqual(evaluateCipherGuess('AUDIT', 'PIVOT'), ['absent', 'absent', 'absent', 'present', 'exact']);
 });
 
-test('evaluateSeekerProfile classifies sample profile and produces career buckets', () => {
+test('evaluateSeekerProfile scores 6 games, generates archetype, and populates all 3 career buckets', () => {
   const profile = evaluateSeekerProfile(SAMPLE_SEEKER_ANSWERS);
+  assert.equal(profile.gamesPlayed, 6);
   assert.equal(profile.completionPct, 100);
-  assert.equal(profile.dimensions.length, 6);
-  assert.ok(profile.careers.all.length === 12);
-  assert.ok(profile.careers.bestFit.length > 0);
-  assert.ok(profile.modules.puzzleScores.dependency === 100);
-  assert.ok(profile.modules.puzzleScores.anomaly === 100);
-  assert.ok(profile.modules.puzzleScores.policy === 100);
-  assert.ok(profile.modules.puzzleScores.routing === 100);
+  assert.ok(profile.archetype && profile.archetype.title);
+  assert.equal(profile.careers.all.length, 12);
+  assert.ok(profile.careers.bestFit.length > 0, 'expected Enjoy & Excel roles');
+  assert.ok(profile.careers.developInto.length > 0, 'expected Could Develop Into roles');
+  assert.ok(profile.careers.capableButDraining.length > 0, 'expected Capable But Draining roles');
 });

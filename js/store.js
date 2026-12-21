@@ -42,7 +42,7 @@ function writeJson(key, value) {
 }
 
 export const KEYS = {
-  SEEKER: 'rolebench_seeker_v1',
+  SEEKER: 'rolebench_seeker_v2',
   ASSESSMENTS: 'rolebench_assessments_v1',
   SUBMISSIONS: 'rolebench_submissions_v1',
   CUSTOM_PACKS: 'rolebench_custom_packs_v1',
@@ -50,36 +50,25 @@ export const KEYS = {
 
 export function createEmptySeekerState() {
   return {
-    energy: {},
-    puzzles: {
-      dependencyOrder: [],
-      anomalyCell: null,
-      anomalyCause: '',
-      policyUser: '',
-      policyResolution: '',
-      routing: {},
-      allocation: { reliability: 25, growth: 25, support: 25, security: 25 },
-      allocationSaved: false,
+    games: {
+      lexilink: { played: false, score: 0, enjoy: null, detail: {} },
+      numgrid: { played: false, score: 0, enjoy: null, detail: {} },
+      circuitroute: { played: false, score: 0, enjoy: null, detail: {} },
+      signalmatch: { played: false, score: 0, enjoy: null, detail: {} },
+      cipherdesk: { played: false, score: 0, enjoy: null, detail: {} },
+      triagerush: { played: false, score: 0, enjoy: null, detail: {} },
     },
-    scenarios: {},
-    sprint: {
-      triage: {},
-      microWrite: '',
-      completed: false,
-      elapsedSec: 0,
-    },
+    vibes: {},
   };
 }
 
 export function loadSeekerState() {
   const base = createEmptySeekerState();
   const saved = readJson(KEYS.SEEKER, null);
-  if (!saved) return base;
+  if (!saved || !saved.games) return base;
   return {
-    ...base,
-    ...saved,
-    puzzles: { ...base.puzzles, ...(saved.puzzles || {}) },
-    sprint: { ...base.sprint, ...(saved.sprint || {}) },
+    games: { ...base.games, ...saved.games },
+    vibes: { ...(saved.vibes || {}) },
   };
 }
 

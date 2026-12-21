@@ -72,11 +72,11 @@ export function renderQuadrantChart(dimensions) {
       ${gridX}
       ${gridY}
 
-      <!-- Quadrant labels -->
-      <text x="${pad.left + 8}" y="${pad.top + 16}" font-size="10.5" font-weight="700" fill="#1D4ED8" letter-spacing="0.03em">DEVELOP INTO</text>
-      <text x="${pad.left + plotW - 8}" y="${pad.top + 16}" text-anchor="end" font-size="10.5" font-weight="700" fill="#16654E" letter-spacing="0.03em">THRIVE / SWEET SPOT</text>
-      <text x="${pad.left + 8}" y="${pad.top + plotH - 9}" font-size="10.5" font-weight="700" fill="#64748B" letter-spacing="0.03em">DELEGATE / AVOID</text>
-      <text x="${pad.left + plotW - 8}" y="${pad.top + plotH - 9}" text-anchor="end" font-size="10.5" font-weight="700" fill="#B45309" letter-spacing="0.03em">BURNOUT RISK</text>
+      <!-- Quadrant labels placed cleanly outside the plot bounds so dots never overlap -->
+      <text x="${pad.left + 4}" y="${pad.top - 9}" font-size="10" font-weight="700" fill="#1D4ED8" letter-spacing="0.04em">DEVELOP INTO</text>
+      <text x="${pad.left + plotW - 4}" y="${pad.top - 9}" text-anchor="end" font-size="10" font-weight="700" fill="#16654E" letter-spacing="0.04em">THRIVE / SWEET SPOT</text>
+      <text x="${pad.left + 4}" y="${pad.top + plotH + 32}" font-size="9.5" font-weight="700" fill="#64748B" letter-spacing="0.04em">DELEGATE</text>
+      <text x="${pad.left + plotW - 4}" y="${pad.top + plotH + 32}" text-anchor="end" font-size="9.5" font-weight="700" fill="#B45309" letter-spacing="0.04em">BURNOUT RISK</text>
 
       <!-- Axis labels -->
       <text x="${pad.left + plotW / 2}" y="${h - 8}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#4E5968">Demonstrated Aptitude →</text>

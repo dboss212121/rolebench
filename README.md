@@ -1,14 +1,23 @@
 # RoleBench
 
-**Career Discovery Lab, Employer Assessment Studio & Interactive Workday Simulator**
+**Cognitive Arcade, Employer Studio & RoleBench OS Workday Simulator**
 
-RoleBench is a zero-build static web application designed for GitHub Pages that brings together three connected experiences:
+RoleBench is a zero-build static web application designed for GitHub Pages with three connected experiences:
 
-1. **Job Seeker Discovery Lab (`#/seeker`)** — Standalone career discovery featuring forced-choice energy prompts, 5 interactive logic puzzles, workplace judgment scenarios, and a 60-second triage & micro-write sprint. Outputs a 2×2 **Enjoyment vs. Aptitude** quadrant map, 6-axis radar chart, and role recommendations bucketed into *Enjoy & Excel*, *Could Develop Into*, and *Capable But Draining*.
-2. **Employer Studio (`#/admin`)** — Build role-specific assessments starting from a generic baseline pack or 3 specialized packs (`Technical Support & Escalations`, `Product & Revenue Operations`, `FinTech Trust & Risk Operations`). Includes an in-browser Workday Data Editor, JSON import/export, a URL-encoded **Shareable Candidate Link** generator, and full **Candidate Telemetry Dossiers**.
-3. **Candidate Assessment & Workday Simulator (`#/take?cfg=...`)** — Employer-linked assessment featuring a simulated workplace: **WorkMail**, **FlowJira**, **DeskWiki KB**, **PulseOps Backend Console** (accounts, logs, live feature flags), and **timed priority interruption popups**. Click paths, KB searches, research-before-action habits, prioritization accuracy, and typing cadence (WPM, backspace ratio, pastes) are tracked and evaluated automatically.
-
-> Employer sharing from the Job Seeker side is intentionally kept separate today as a future v3 roadmap feature.
+1. **Job Seeker — Cognitive Arcade (`#/seeker`)** — Replaces boring personality quizzes with **6 playable non-quiz games** plus 4 instant Work Vibe toggles:
+   - **LexiLink** *(Word Game)* — 4×3 Word Connections + Jargon Scalpel
+   - **NumGrid** *(Number Game)* — Target Equation builder + Sequence Decoder + Estimate Gauge
+   - **CircuitRoute** *(Spatial Puzzle)* — Interactive rotatable pipe/signal conduit grid (2 levels)
+   - **SignalMatch** *(Pattern & Memory)* — 3×3 Raven-style geometric SVG matrices + 4×4 Flash Memory grid
+   - **CipherDesk** *(Deduction)* — 5-letter Wordle-style strategy word deduction with live keyboard
+   - **TriageRush** *(Speed Arcade)* — 45-second real-time SLA conveyor (`1`–`4` keyboard controls)
+   - Generates an **Unlocked Work Archetype**, 2×2 **Enjoyment vs. Aptitude** quadrant map, 6-axis radar chart, and 12 career profiles bucketed into *Enjoy & Excel*, *Could Develop Into*, and *Capable But Draining*.
+2. **Employer Studio (`#/admin`)** — Dark-rail control room featuring a live **Mini-OS Desktop Preview**, assessment builder, 4 role packs (`Baseline`, `Tech Support`, `Product & RevOps`, `FinTech Risk`), in-browser Workday Data Editor + JSON import/export, URL-encoded candidate links, and telemetry dossiers.
+3. **Candidate OS — RoleBench OS (`#/take?cfg=...`)** — Authentic desktop OS workday simulator:
+   - **OS Lock Screen** & alpine twilight wallpaper (`assets/os-wallpaper.jpg`)
+   - **Desktop Home Screen** with 6 custom squircle app icons (`WorkMail`, `FlowJira`, `DeskWiki`, `PulseOps`, `Shift Brief`, `Scratchpad`), live red badges, and frosted glance widgets
+   - **Top OS Menu Bar**, **Bottom Frosted Dock**, **draggable/minimizable/maximizable OS windows**, dark-theme **PulseOps** DevOps console with pill toggles, ruled **Scratchpad**, and **top-right OS Notification Banner** interruptions
+   - Tracks click paths, app switches, bounce ratio, KB searches, research-before-action provenance, alert decisions, and typing cadence (`WPM`, backspace ratio, pastes)
 
 ## Live Demo
 
@@ -17,16 +26,6 @@ RoleBench is a zero-build static web application designed for GitHub Pages that 
 ## Local Development & Tests
 
 ```bash
-# Run unit tests (Node 22 built-in test runner)
-npm test
-
-# Serve locally
-npm run serve
-# Open http://localhost:8765
+npm test      # Run Node 22 unit tests
+npm run serve # Serve locally at http://localhost:8765
 ```
-
-## Architecture
-
-- Zero build step, zero runtime dependencies (HTML5, Vanilla CSS, ES Modules JS, pure SVG charts).
-- Portable assessment links encode config (and optional custom pack overrides) directly in the URL hash via base64url.
-- Completed candidate runs save automatically in `localStorage` and generate a portable `RB1.` Result Token that employers can import on any device.

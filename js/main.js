@@ -31,14 +31,14 @@ function updateChrome(route) {
   document.body.dataset.mode = route;
 
   const subMap = {
-    seeker: 'Career Discovery Lab',
+    seeker: 'Cognitive Arcade',
     admin: 'Employer Studio',
-    take: 'Candidate Workday Sim',
+    take: 'RoleBench OS',
   };
   const ctxMap = {
-    seeker: 'Standalone discovery',
-    admin: 'Builder & telemetry',
-    take: 'Live tracked simulation',
+    seeker: '6 playable games',
+    admin: 'Control room',
+    take: 'Desktop simulation',
   };
 
   const subEl = document.getElementById('brand-sub');
